@@ -24,7 +24,7 @@ const stamps = {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 };
 
-/** People who can sign in (Jonathan, and Genesis as bookkeeper). */
+/** People who can sign in (Jonathan, plus anyone he adds in Settings). */
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   email: text("email").notNull().unique(),
@@ -56,6 +56,7 @@ export const businessInfo = pgTable("business_info", {
   cpaEmail: text("cpa_email"),
   cpaContactOk: text("cpa_contact_ok"),
   pastPenalties: text("past_penalties"),
+  bookkeeperEmail: text("bookkeeper_email"),
   taxYear: integer("tax_year").default(2027).notNull(),
   threshold1099: money("threshold_1099").default(2000).notNull(),
   seTaxRate: numeric("se_tax_rate", { precision: 6, scale: 5, mode: "number" }).default(0.153).notNull(),

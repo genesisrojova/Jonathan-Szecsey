@@ -50,7 +50,7 @@ You can also create a login from the command line: `npm run user:create -- email
 3. In the Vercel project, add a **private** Blob store (Storage → Blob → access: private). This adds `BLOB_READ_WRITE_TOKEN`.
 4. Add environment variables: `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`), `SETUP_CODE`.
 5. Deploy. The `vercel-build` script runs the migrations before building.
-6. Visit `/setup` once to create Jonathan's login, then add Genesis under Settings → People who can sign in. Remove `SETUP_CODE` afterwards.
+6. Visit `/setup` once to create Jonathan's login, then add anyone else who needs access under Settings → People who can sign in. Remove `SETUP_CODE` afterwards.
 
 ## Placeholders to confirm with the CPA
 

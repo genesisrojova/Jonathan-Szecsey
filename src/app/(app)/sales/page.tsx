@@ -5,6 +5,7 @@ import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { ENTITIES } from "@/lib/entities";
 import { daysBetween, getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
+import { reminderLink } from "@/lib/email";
 
 export const metadata = { title: "Sales" };
 
@@ -65,6 +66,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       <input type="hidden" name="id" value={s.id} />
                       <button className="btn-secondary btn-small">Mark paid today</button>
                     </form>
+                    {(() => {
+                      const href = c ? reminderLink(c, s, d.settings.legalName) : null;
+                      return href ? <a href={href} className="link text-xs">Email reminder</a> : null;
+                    })()}
                   </span>
                 ),
                 <FileLink key="f" id={s.fileId} />,

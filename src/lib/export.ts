@@ -1,6 +1,6 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import { cpaPacket, customerTotals, salesTaxSummary, workerTotals, type YearData } from "./reports";
+import { cpaPacket, customerTotals, monthlySummary, salesTaxSummary, workerTotals, type YearData } from "./reports";
 import { MONTHS, EXPENSE_CATEGORIES } from "./constants";
 
 const MONEY = '"$"#,##0.00';
@@ -155,6 +155,79 @@ export async function buildCpaWorkbook(d: YearData, fileNames: Map<number, strin
       ...st.months.map((m, i) => ({ m: MONTHS[i], all: m.all, tax: m.taxable, ex: m.exempt, col: m.collected, due: m.due })),
       { m: "Year", all: st.year.all, tax: st.year.taxable, ex: st.year.exempt, col: st.year.collected, due: "" },
     ],
+  );
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+/** One month's records and totals, for the monthly close. */
+export async function buildMonthWorkbook(d: YearData, month: number, fileNames: Map<number, string>) {
+  const inMonth = (date: string) => Number(date.slice(5, 7)) - 1 === month;
+  const m = monthlySummary(d);
+  const label = `${MONTHS[month]} ${d.year}`;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Abundant Harvest Books";
+
+  const ws = wb.addWorksheet("Summary");
+  ws.columns = [{ width: 44 }, { width: 18 }];
+  const add = (vals: (string | number | null)[], opts?: { bold?: boolean; money?: boolean; fill?: boolean }) => {
+    const row = ws.addRow(vals);
+    if (opts?.bold) row.font = { bold: true };
+    if (opts?.money) row.getCell(2).numFmt = MONEY;
+    if (opts?.fill) row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0EEDD" } };
+  };
+  add([`${d.settings.legalName ?? "Abundant Harvest LLC"} - ${label} summary`], { bold: true });
+  add([`Prepared ${new Date().toISOString().slice(0, 10)}`]);
+  add([]);
+  add(["MONEY IN", ""], { bold: true, fill: true });
+  m.income.filter((r) => r.months[month]).forEach((r) => add([r.name, r.months[month]], { money: true }));
+  add(["Total money in", m.totalIn[month]], { bold: true, money: true });
+  add(["MONEY OUT", ""], { bold: true, fill: true });
+  m.expense.filter((r) => r.months[month]).forEach((r) => add([r.name, r.months[month]], { money: true }));
+  add(["Total money out", m.totalOut[month]], { bold: true, money: true });
+  add(["Profit", m.profit[month]], { bold: true, money: true });
+  add(["Rough tax set-aside (placeholder rates)", m.setAside[month]], { money: true });
+  add(["Equipment bought (not in profit)", m.equipmentByMonth[month]], { money: true });
+  add([]);
+  add(["YEAR TO DATE", ""], { bold: true, fill: true });
+  const ytd = (a: number[]) => Math.round(a.slice(0, month + 1).reduce((x, y) => x + y, 0) * 100) / 100;
+  add(["Money in", ytd(m.totalIn)], { money: true });
+  add(["Money out", ytd(m.totalOut)], { money: true });
+  add(["Profit", ytd(m.profit)], { money: true });
+  add([]);
+  add(["CHECKS", ""], { bold: true, fill: true });
+  const sales = d.sales.filter((s) => inMonth(s.date));
+  const expenses = d.expenses.filter((e) => inMonth(e.date));
+  add(["Unpaid invoices from this month", sales.filter((s) => !s.datePaid).length]);
+  add(["Expenses missing a receipt", expenses.filter((e) => !e.fileId).length]);
+  add(["Expenses paid from personal accounts ($)", expenses.filter((e) => e.paidWith?.startsWith("Personal")).reduce((a, e) => a + e.amount, 0)], { money: true });
+
+  sheet(
+    wb, "Sales",
+    [
+      { header: "Date", key: "date", width: 12 }, { header: "Invoice #", key: "inv", width: 10 }, { header: "Customer", key: "cust", width: 26 },
+      { header: "What was sold", key: "desc", width: 34 }, { header: "Category", key: "cat", width: 20 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
+      { header: "Date paid", key: "paid", width: 12 },
+    ],
+    [...sales].reverse().map((r) => ({ date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category, amt: r.amount, paid: r.datePaid ?? "UNPAID" })),
+  );
+  sheet(
+    wb, "Expenses",
+    [
+      { header: "Date", key: "date", width: 12 }, { header: "Vendor", key: "vendor", width: 24 }, { header: "What it was", key: "desc", width: 30 },
+      { header: "Category", key: "cat", width: 24 }, { header: "Amount ($)", key: "amt", money: true, width: 12 }, { header: "Paid with", key: "pw", width: 18 },
+      { header: "Receipt", key: "file", width: 40 },
+    ],
+    [...expenses].reverse().map((r) => ({ date: r.date, vendor: r.vendor, desc: r.description, cat: r.category, amt: r.amount, pw: r.paidWith, file: r.fileId ? fileNames.get(r.fileId) ?? "attached" : "MISSING" })),
+  );
+  sheet(
+    wb, "Mileage",
+    [{ header: "Date", key: "date", width: 12 }, { header: "To", key: "to", width: 30 }, { header: "Purpose", key: "purpose", width: 26 }, { header: "Miles", key: "miles", width: 8 }, { header: "Deduction ($)", key: "ded", money: true, width: 14 }],
+    d.trips.filter((t) => inMonth(t.date)).reverse().map((t) => ({ date: t.date, to: t.toPlace, purpose: t.purpose, miles: t.miles, ded: t.deduction })),
+  );
+  sheet(
+    wb, "Labor",
+    [{ header: "Date", key: "date", width: 12 }, { header: "Worker", key: "w", width: 22 }, { header: "Work done", key: "desc", width: 34 }, { header: "Amount ($)", key: "amt", money: true, width: 12 }],
+    d.labor.filter((l) => inMonth(l.date)).reverse().map((l) => ({ date: l.date, w: l.workerId ? d.workerById.get(l.workerId)?.name : "", desc: l.description, amt: l.amount })),
   );
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
