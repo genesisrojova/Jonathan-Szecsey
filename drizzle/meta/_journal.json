@@ -8,6 +8,20 @@
       "when": 1797620041932,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797621980531,
+      "tag": "0001_bookkeeper_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797622081442,
+      "tag": "0002_owner_is_jonathan",
+      "breakpoints": true
     }
   ]
 }

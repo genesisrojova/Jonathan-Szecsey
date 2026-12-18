@@ -1,17 +1,17 @@
-import Link from "next/link";
+import { NavLinks, type NavItem } from "./NavLinks";
 import { logout, setViewYear } from "@/app/actions";
 
-export const NAV = [
+export const NAV: NavItem[] = [
   { href: "/", label: "Dashboard" },
-  { href: "/sales", label: "Sales" },
-  { href: "/expenses", label: "Expenses" },
-  { href: "/mileage", label: "Mileage" },
-  { href: "/equipment", label: "Equipment" },
-  { href: "/labor", label: "Labor" },
-  { href: "/customers", label: "Customers" },
-  { href: "/prices", label: "Price list" },
+  { href: "/sales", label: "Sales", match: ["sales"] },
+  { href: "/expenses", label: "Expenses", match: ["expenses"] },
+  { href: "/mileage", label: "Mileage", match: ["mileage"] },
+  { href: "/equipment", label: "Equipment", match: ["equipment"] },
+  { href: "/labor", label: "Labor", match: ["labor", "workers"] },
+  { href: "/customers", label: "Customers", match: ["customers"] },
+  { href: "/prices", label: "Price list", match: ["prices"] },
   { href: "/sales-tax", label: "Sales tax" },
-  { href: "/deadlines", label: "Deadlines" },
+  { href: "/deadlines", label: "Deadlines", match: ["deadlines"] },
   { href: "/cpa", label: "CPA packet" },
   { href: "/settings", label: "Settings" },
 ];
@@ -32,11 +32,6 @@ function YearPicker({ year }: { year: number }) {
 }
 
 export function Nav({ year, userName }: { year: number; userName: string }) {
-  const links = NAV.map((n) => (
-    <Link key={n.href} href={n.href} className="block rounded-md px-3 py-2 text-sm font-medium text-leaf-50 hover:bg-leaf-800">
-      {n.label}
-    </Link>
-  ));
   return (
     <>
       {/* Phone and tablet */}
@@ -46,7 +41,7 @@ export function Nav({ year, userName }: { year: number; userName: string }) {
             <span className="font-semibold">Abundant Harvest Books</span>
             <span className="rounded-md border border-leaf-600 px-3 py-1 text-sm group-open:bg-leaf-800">Menu</span>
           </summary>
-          <nav className="grid grid-cols-2 gap-1 px-3 pb-3">{links}</nav>
+          <NavLinks items={NAV} className="grid grid-cols-2 gap-1 px-3 pb-3" />
           <div className="flex items-center justify-between border-t border-leaf-600 px-4 py-3">
             <YearPicker year={year} />
             <form action={logout}>
@@ -61,7 +56,7 @@ export function Nav({ year, userName }: { year: number; userName: string }) {
           <div className="text-lg leading-tight font-bold">Abundant Harvest</div>
           <div className="text-xs text-leaf-100">Bookkeeping &amp; tax</div>
         </div>
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2">{links}</nav>
+        <NavLinks items={NAV} className="flex-1 space-y-0.5 overflow-y-auto px-2" />
         <div className="space-y-3 border-t border-leaf-600 px-4 py-4">
           <YearPicker year={year} />
           <div className="flex items-center justify-between text-xs text-leaf-100">

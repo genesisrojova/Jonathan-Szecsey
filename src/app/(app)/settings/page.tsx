@@ -5,7 +5,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getMileageRates, getSettings } from "@/lib/reports";
-import { SALES_TAX_FREQUENCY, YES_NO } from "@/lib/constants";
+import { SALES_TAX_FREQUENCY } from "@/lib/constants";
 import { fmtDate } from "@/lib/format";
 
 export const metadata = { title: "Settings" };
@@ -73,8 +73,8 @@ export default async function SettingsPage() {
             <F name="cpaFirm" label="CPA firm" value={s.cpaFirm} />
             <F name="cpaPhone" label="CPA phone" value={s.cpaPhone} />
             <F name="cpaEmail" label="CPA email" value={s.cpaEmail} />
-            <F name="cpaContactOk" label="OK for Genesis to contact the CPA?" value={s.cpaContactOk} options={YES_NO} />
             <F name="pastPenalties" label="Penalties paid last time (if known)" value={s.pastPenalties} hint="The baseline the new system should beat" />
+            <F name="bookkeeperEmail" label="Email for monthly summaries (optional)" value={s.bookkeeperEmail} type="email" hint="A bookkeeper, the CPA, or your own email. The dashboard's Email button fills it in." />
           </Section>
           <Section title="Rates the app uses">
             <F name="taxYear" label="Tax year" value={s.taxYear} type="number" />

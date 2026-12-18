@@ -38,19 +38,19 @@ await once("seed_mileage_rates", async () => {
 await once("seed_deadlines_2027", async () => {
   const rows = [
     ["2027-01-15", "Farmer option A: one estimated tax payment for 2026 (federal)", "CPA / Jonathan", "IRS farmers & fishers FAQ (irs.gov). Applies if 2/3+ of gross income is farming"],
-    ["2027-01-31", "Send 1099-NEC to any worker paid $2,000+ in 2026, and file with the IRS", "Genesis / CPA", "See the Labor page"],
+    ["2027-01-31", "Send 1099-NEC to any worker paid $2,000+ in 2026, and file with the IRS", "Jonathan / CPA", "See the Labor page"],
     ["2027-01-31", "Apply or renew the GATE card for 2027", "Jonathan", "agr.georgia.gov/gate-faqs. No refunds on purchases made before you hold the card"],
-    ["2027-01-31", "Year-end packet for 2026 to the CPA", "Genesis", "CPA Packet page"],
+    ["2027-01-31", "Year-end packet for 2026 to the CPA", "Jonathan", "CPA Packet page: Email packet to CPA"],
     ["2027-03-01", "Farmer option B: file the 2026 federal return and pay in full (no estimates needed)", "CPA", "IRS farmers & fishers FAQ. Georgia has a matching farmer rule: CPA to confirm"],
-    ["2027-04-01", "Georgia LLC annual registration (Secretary of State)", "Jonathan / Genesis", "georgia.gov/renew-llc. $25 late fee after April 1"],
+    ["2027-04-01", "Georgia LLC annual registration (Secretary of State)", "Jonathan", "georgia.gov/renew-llc. $25 late fee after April 1"],
     ["2027-04-01", "County business personal property return (equipment), if your county requires it", "Jonathan / CPA", "Check with the county tax assessor. Farm equipment may be exempt"],
     ["2027-04-15", "Regular deadline: 2026 federal (1040 + Schedule F) and Georgia (Form 500) returns", "CPA", "Only if not filed by March 1"],
     ["2027-12-31", "GATE card expires", "Jonathan", "Renew for 2028"],
     ["2028-01-15", "Farmer option A for 2027: one estimated payment", "CPA / Jonathan", "Same rule, next year"],
-    ["2028-01-31", "Year-end packet for 2027 to the CPA", "Genesis", "CPA Packet page"],
+    ["2028-01-31", "Year-end packet for 2027 to the CPA", "Jonathan", "CPA Packet page: Email packet to CPA"],
     ["2028-03-01", "Farmer option B for 2027: file and pay in full", "CPA", "Same rule, next year"],
-    [null, "Monthly or quarterly: Georgia sales tax return, if registered (usually the 20th after the period)", "Genesis", "See the Sales Tax page"],
-    [null, "By the 10th of every month: Genesis closes the previous month", "Genesis", "Matches the records to bank and card statements"],
+    [null, "Monthly or quarterly: Georgia sales tax return, if registered (usually the 20th after the period)", "Jonathan / CPA", "See the Sales Tax page"],
+    [null, "By the 10th of every month: close the previous month", "Jonathan", "Match the records to bank and card statements, then use Send by email on the Dashboard"],
   ];
   for (const [due, what, who, notes] of rows) {
     await pool.query("insert into deadlines (due_date, what, who, notes) values ($1, $2, $3, $4)", [due, what, who, notes]);

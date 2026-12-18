@@ -6,6 +6,7 @@ import { CHECKLIST_STATUS } from "@/lib/constants";
 import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
 import Link from "next/link";
+import { EmailFiles } from "@/components/EmailFiles";
 
 export const metadata = { title: "CPA packet" };
 
@@ -37,6 +38,39 @@ export default async function CpaPage() {
           </>
         }
       />
+      <section className="card">
+        <h2 className="mb-1 font-semibold">Email the packet to the CPA</h2>
+        <p className="mb-3 text-sm text-stone-600">
+          Attaches the Excel packet and the receipts zip.
+          {d.settings.cpaEmail ? null : <> Add the CPA&apos;s email in <Link href="/settings" className="link">Settings</Link> so it&apos;s filled in for you.</>}
+        </p>
+        <EmailFiles
+          label="Email packet to CPA"
+          to={d.settings.cpaEmail}
+          subject={`${d.settings.legalName ?? "Abundant Harvest LLC"}: ${year} tax packet`}
+          body={[
+            `Hi${d.settings.cpaName ? ` ${d.settings.cpaName}` : ""},`,
+            ``,
+            `Attached is the ${year} year-end packet for ${d.settings.legalName ?? "Abundant Harvest LLC"}:`,
+            `- Excel packet: Schedule F summary, sales, expenses, mileage, equipment, labor and 1099s, customers, sales tax`,
+            `- Receipts (zip), named to match the Excel sheets`,
+            ``,
+            `Total income: ${money(p.totalIncome)}`,
+            `Total expenses: ${money(p.totalExpenses)}`,
+            `Net farm profit before depreciation: ${money(p.netProfit)}`,
+            ``,
+            `Please let me know if you need anything else.`,
+            ``,
+            `Jonathan`,
+          ].join("\n")}
+          attachments={[
+            { url: `/export/cpa?year=${year}`, fileName: `Abundant-Harvest-CPA-Packet-${year}.xlsx`, type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+            { url: `/export/receipts?year=${year}`, fileName: `Abundant-Harvest-Receipts-${year}.zip`, type: "application/zip" },
+          ]}
+        />
+        {problems.length > 0 ? <p className="mt-2 text-xs text-amber-800">Fix the items below before sending.</p> : null}
+      </section>
+
       {problems.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <div className="font-semibold">Fix before sending</div>

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { PageHeader, Stat } from "@/components/ui";
 import { MONTHS } from "@/lib/constants";
 import { checks, getYear, loadYear, monthlySummary, upcomingDeadlines } from "@/lib/reports";
-import { fmtDate, money, pct } from "@/lib/format";
+import { fmtDate, money, pct, todayISO } from "@/lib/format";
+import { MonthlyEmail } from "@/components/MonthlyEmail";
 
 export const metadata = { title: "Dashboard" };
 
@@ -23,6 +24,9 @@ export default async function Dashboard() {
   const [d, deadlines] = await Promise.all([loadYear(year), upcomingDeadlines(30)]);
   const m = monthlySummary(d);
   const c = checks(d);
+  // Default to last month when viewing this year.
+  const [ty, tm] = todayISO().split("-").map(Number);
+  const defaultMonth = year === ty ? Math.max(0, tm - 2) : year < ty ? 11 : 0;
   const todo = [
     c.unpaidCount ? { href: "/sales?show=unpaid", text: `${c.unpaidCount} unpaid invoices (${money(c.unpaidAmount)})`, tone: "amber" } : null,
     c.missingReceipts ? { href: "/expenses?show=missing", text: `${c.missingReceipts} expenses missing a receipt`, tone: "amber" } : null,
@@ -85,12 +89,30 @@ export default async function Dashboard() {
         </section>
       </div>
 
+      <section className="card">
+        <h2 className="mb-1 font-semibold">Send by email</h2>
+        <p className="mb-3 text-sm text-stone-600">
+          Send a month&apos;s summary and receipts to your bookkeeper, your CPA, or yourself as a record.
+          {d.settings.bookkeeperEmail ? null : <> Add an email for this in <Link href="/settings" className="link">Settings</Link> so it&apos;s filled in for you.</>}
+          {" "}For the CPA, use the <Link href="/cpa" className="link">CPA packet</Link> page.
+        </p>
+        <MonthlyEmail
+          year={year}
+          defaultMonth={defaultMonth}
+          to={d.settings.bookkeeperEmail}
+          totalIn={m.totalIn}
+          totalOut={m.totalOut}
+          profit={m.profit}
+          businessName={d.settings.legalName ?? "Abundant Harvest LLC"}
+        />
+      </section>
+
       <section className="card text-sm">
         <h2 className="mb-2 font-semibold">Jonathan&apos;s 3 habits</h2>
         <ol className="list-decimal space-y-1 pl-5 text-stone-700">
           <li><strong>Every purchase:</strong> pay with the business card, then tap + Expense and snap the receipt.</li>
           <li><strong>Every Thursday:</strong> add each delivery with + Sale, and log the miles with + Trip.</li>
-          <li><strong>Once a month:</strong> read this dashboard (about 15 minutes) and answer Genesis&apos;s questions.</li>
+          <li><strong>Once a month:</strong> by the 10th, check last month here (about 15 minutes), match it to the bank and card statements, and email the summary.</li>
         </ol>
       </section>
 
