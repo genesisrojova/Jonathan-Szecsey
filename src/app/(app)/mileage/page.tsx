@@ -1,0 +1,51 @@
+import { AddButton, EditLink, Empty, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { MonthFilter, parseMonth } from "@/components/MonthFilter";
+import { ENTITIES } from "@/lib/entities";
+import { getYear, loadYear, monthOf } from "@/lib/reports";
+import { fmtDate, money } from "@/lib/format";
+import Link from "next/link";
+
+export const metadata = { title: "Mileage" };
+
+export default async function MileagePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const month = parseMonth((await searchParams).month);
+  const d = await loadYear(await getYear());
+  const rows = month == null ? d.trips : d.trips.filter((t) => monthOf(t.date) === month);
+  const miles = rows.reduce((a, t) => a + t.miles, 0);
+  const deduction = rows.reduce((a, t) => a + (t.deduction ?? 0), 0);
+  const noRate = rows.some((t) => t.rate == null);
+  return (
+    <div>
+      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<AddButton href="/new/mileage" label="Add trip" />} />
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
+        <Stat label="Deduction" value={money(deduction)} />
+      </div>
+      <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        Use either this mileage log or actual truck costs (fuel, repairs), not both. The CPA picks. IRS rates are set in <Link href="/settings" className="link">Settings</Link>; the 2027 rate is a placeholder until the IRS publishes it.
+        {noRate ? " Some trips are before the first rate in Settings, so they have no deduction yet." : ""}
+      </p>
+      <MonthFilter path="/mileage" month={month} />
+      {rows.length === 0 ? (
+        <Empty>No trips logged yet.</Empty>
+      ) : (
+        <ResponsiveTable
+          head={[{ label: "Date" }, { label: "From" }, { label: "To" }, { label: "Purpose" }, { label: "Miles", num: true }, { label: "Rate", num: true }, { label: "Deduction", num: true }, { label: "" }]}
+          rows={rows.map((t) => ({
+            key: t.id,
+            cells: [
+              fmtDate(t.date),
+              t.fromPlace ?? "",
+              t.toPlace ?? "",
+              t.purpose ?? "",
+              String(t.miles),
+              t.rate != null ? `$${t.rate}` : <span className="pill pill-amber">No rate</span>,
+              money(t.deduction),
+              <EditLink key="e" entity="mileage" id={t.id} />,
+            ],
+          }))}
+        />
+      )}
+    </div>
+  );
+}

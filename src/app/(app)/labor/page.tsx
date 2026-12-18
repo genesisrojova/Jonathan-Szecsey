@@ -1,0 +1,72 @@
+import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { ENTITIES } from "@/lib/entities";
+import { getYear, loadYear, workerTotals } from "@/lib/reports";
+import { fmtDate, money } from "@/lib/format";
+import Link from "next/link";
+
+export const metadata = { title: "Labor" };
+
+export default async function LaborPage() {
+  const d = await loadYear(await getYear());
+  const workers = workerTotals(d);
+  const total = d.labor.reduce((a, l) => a + l.amount, 0);
+  const need = workers.filter((w) => w.needs1099);
+  return (
+    <div className="space-y-8">
+      <div>
+        <PageHeader
+          title={`Paid help ${d.year}`}
+          intro={`${ENTITIES.labor.intro} ${ENTITIES.workers.intro} Anyone paid ${money(d.settings.threshold1099)} or more in the year needs a 1099-NEC by January 31.`}
+          actions={
+            <>
+              <AddButton href="/new/labor" label="Add payment" />
+              <Link href="/new/workers" className="btn-secondary">+ Add worker</Link>
+            </>
+          }
+        />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat label="Paid this year" value={money(total)} />
+          <Stat label="Need a 1099" value={String(need.length)} tone={need.length ? "amber" : undefined} note={`Threshold ${money(d.settings.threshold1099)}, set in Settings. CPA to confirm.`} />
+        </div>
+      </div>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Workers</h2>
+        {workers.length === 0 ? (
+          <Empty>Add each person you pay once, then log payments.</Empty>
+        ) : (
+          <ResponsiveTable
+            head={[{ label: "Worker" }, { label: "Contact" }, { label: "W-9 on file?" }, { label: "Paid this year", num: true }, { label: "1099 needed?" }, { label: "" }]}
+            rows={workers.map((w) => ({
+              key: w.id,
+              tone: w.needs1099 && w.w9OnFile !== "Yes" ? "red" : undefined,
+              cells: [
+                w.name,
+                w.contact ?? "",
+                w.w9OnFile === "Yes" ? <span className="pill pill-green">Yes {w.fileId ? <FileLink id={w.fileId} label="view" /> : null}</span> : <span className="pill pill-amber">{w.w9OnFile ?? "Not yet"}</span>,
+                money(w.paid),
+                w.needs1099 ? <span className="pill pill-red">Yes, by Jan 31</span> : "No",
+                <EditLink key="e" entity="workers" id={w.id} />,
+              ],
+            }))}
+          />
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Payments</h2>
+        {d.labor.length === 0 ? (
+          <Empty>No payments logged for this year.</Empty>
+        ) : (
+          <ResponsiveTable
+            head={[{ label: "Date" }, { label: "Worker" }, { label: "Work done" }, { label: "Amount", num: true }, { label: "Paid with" }, { label: "" }]}
+            rows={d.labor.map((l) => ({
+              key: l.id,
+              cells: [fmtDate(l.date), (l.workerId && d.workerById.get(l.workerId)?.name) || "", l.description ?? "", money(l.amount), l.paidWith ?? "", <EditLink key="e" entity="labor" id={l.id} />],
+            }))}
+          />
+        )}
+      </section>
+    </div>
+  );
+}

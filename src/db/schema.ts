@@ -1,0 +1,228 @@
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  numeric,
+  date,
+  boolean,
+  timestamp,
+  customType,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+const money = (name: string) => numeric(name, { precision: 12, scale: 2, mode: "number" });
+
+const stamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+};
+
+/** People who can sign in (Jonathan, and Genesis as bookkeeper). */
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  passwordHash: text("password_hash").notNull(),
+  ...stamps,
+});
+
+/** One row: the business details and the rates the app uses. */
+export const businessInfo = pgTable("business_info", {
+  id: integer("id").primaryKey().default(1),
+  legalName: text("legal_name").default("Abundant Harvest LLC"),
+  formedOn: date("formed_on"),
+  ein: text("ein"),
+  address: text("address"),
+  phone: text("phone"),
+  email: text("email"),
+  salesTaxNumber: text("sales_tax_number"),
+  salesTaxFrequency: text("sales_tax_frequency").default("Not registered"),
+  gateCardNumber: text("gate_card_number"),
+  gateCardExpires: date("gate_card_expires"),
+  bankName: text("bank_name"),
+  checkingLast4: text("checking_last4"),
+  cardLast4: text("card_last4"),
+  paymentApps: text("payment_apps"),
+  cpaName: text("cpa_name"),
+  cpaFirm: text("cpa_firm"),
+  cpaPhone: text("cpa_phone"),
+  cpaEmail: text("cpa_email"),
+  cpaContactOk: text("cpa_contact_ok"),
+  pastPenalties: text("past_penalties"),
+  taxYear: integer("tax_year").default(2027).notNull(),
+  threshold1099: money("threshold_1099").default(2000).notNull(),
+  seTaxRate: numeric("se_tax_rate", { precision: 6, scale: 5, mode: "number" }).default(0.153).notNull(),
+  federalRate: numeric("federal_rate", { precision: 6, scale: 5, mode: "number" }).default(0.12).notNull(),
+  stateRate: numeric("state_rate", { precision: 6, scale: 5, mode: "number" }).default(0.04865).notNull(),
+  ...stamps,
+});
+
+export const mileageRates = pgTable("mileage_rates", {
+  id: serial("id").primaryKey(),
+  startsOn: date("starts_on").notNull(),
+  ratePerMile: numeric("rate_per_mile", { precision: 6, scale: 4, mode: "number" }).notNull(),
+  source: text("source"),
+  ...stamps,
+});
+
+/** Uploaded receipt photos, PDFs and W-9s. Stored in Vercel Blob (private) or, without Blob, in the database. */
+export const files = pgTable("files", {
+  id: serial("id").primaryKey(),
+  fileName: text("file_name").notNull(),
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  blobPathname: text("blob_pathname"),
+  data: bytea("data"),
+  ...stamps,
+});
+
+export const customers = pgTable("customers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  type: text("type"),
+  contact: text("contact"),
+  phoneEmail: text("phone_email"),
+  payMethod: text("pay_method"),
+  terms: text("terms"),
+  buysToResell: text("buys_to_resell"),
+  st5OnFile: text("st5_on_file"),
+  st5Date: date("st5_date"),
+  st5FileId: integer("st5_file_id").references(() => files.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const prices = pgTable("prices", {
+  id: serial("id").primaryKey(),
+  item: text("item").notNull(),
+  unit: text("unit"),
+  price: money("price"),
+  season: text("season"),
+  niche: text("niche"),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const sales = pgTable("sales", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull(),
+  invoiceNo: text("invoice_no"),
+  customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  description: text("description"),
+  category: text("category"),
+  taxable: text("taxable"),
+  amount: money("amount").notNull(),
+  salesTax: money("sales_tax").default(0),
+  payMethod: text("pay_method"),
+  datePaid: date("date_paid"),
+  fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const expenses = pgTable("expenses", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull(),
+  vendor: text("vendor"),
+  description: text("description"),
+  category: text("category"),
+  amount: money("amount").notNull(),
+  paidWith: text("paid_with"),
+  fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const mileage = pgTable("mileage", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull(),
+  fromPlace: text("from_place"),
+  toPlace: text("to_place"),
+  purpose: text("purpose"),
+  miles: numeric("miles", { precision: 8, scale: 1, mode: "number" }).notNull(),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const equipment = pgTable("equipment", {
+  id: serial("id").primaryKey(),
+  item: text("item").notNull(),
+  dateBought: date("date_bought").notNull(),
+  cost: money("cost").notNull(),
+  seller: text("seller"),
+  paidWith: text("paid_with"),
+  newOrUsed: text("new_or_used"),
+  fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
+  dateRetired: date("date_retired"),
+  soldFor: money("sold_for"),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const workers = pgTable("workers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  contact: text("contact"),
+  w9OnFile: text("w9_on_file"),
+  fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const laborPayments = pgTable("labor_payments", {
+  id: serial("id").primaryKey(),
+  date: date("date").notNull(),
+  workerId: integer("worker_id").references(() => workers.id, { onDelete: "set null" }),
+  description: text("description"),
+  amount: money("amount").notNull(),
+  paidWith: text("paid_with"),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const salesTaxFilings = pgTable(
+  "sales_tax_filings",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    period: text("period").notNull(), // "01".."12" or "Q1".."Q4" or "Y"
+    filedOn: date("filed_on"),
+    paid: money("paid"),
+    confirmation: text("confirmation"),
+    ...stamps,
+  },
+  (t) => [uniqueIndex("sales_tax_filings_year_period").on(t.year, t.period)],
+);
+
+export const deadlines = pgTable("deadlines", {
+  id: serial("id").primaryKey(),
+  dueDate: date("due_date"),
+  what: text("what").notNull(),
+  who: text("who"),
+  applies: text("applies"),
+  status: text("status").default("Not started"),
+  doneOn: date("done_on"),
+  notes: text("notes"),
+  ...stamps,
+});
+
+export const cpaChecklist = pgTable("cpa_checklist", {
+  id: serial("id").primaryKey(),
+  year: integer("year").notNull(),
+  item: text("item").notNull(),
+  status: text("status").default("Not yet"),
+  sortOrder: integer("sort_order").default(0),
+  ...stamps,
+});
+
+export const flags = pgTable("app_flags", {
+  key: text("key").primaryKey(),
+  value: boolean("value").default(true),
+});

@@ -1,0 +1,60 @@
+# Abundant Harvest Books
+
+A small bookkeeping and tax web app for Abundant Harvest LLC (farm-to-chef produce, Georgia).
+It replaces the Excel workbook with something Jonathan can open in any browser, on a computer or a phone.
+
+**Not tax advice.** Every rate and rule in the app is a placeholder for the CPA to confirm.
+
+## What's in it
+
+| Page | What it does |
+| --- | --- |
+| Dashboard | Money in, money out and profit by month, a rough tax set-aside, a "needs attention" list, and deadlines due in 30 days |
+| Sales | Every order or invoice, unpaid tracking with "Mark paid today", optional invoice photo |
+| Expenses | Every farm purchase in IRS Schedule F categories, with a receipt photo or PDF |
+| Mileage | Business trips; the IRS rate is applied by date |
+| Equipment | Purchases over $2,500 (kept out of profit; the CPA decides the deduction) |
+| Labor | Workers (W-9 upload) and payments, with a 1099-NEC flag at the threshold ($2,000) |
+| Customers | Payment terms and ST-5 resale certificate status (with upload) |
+| Price list | Items, units, prices and seasons (shown as a helper on the sale form) |
+| Sales tax | Taxable vs resale sales by month and quarter, due dates, and filed/paid tracking |
+| Deadlines | 2027 tax and filing dates with status |
+| CPA packet | Schedule F summary, document checklist, **Excel packet download** and **receipts .zip download** |
+| Settings | Business info (EIN, bank last 4, CPA, GATE card), tax rates, IRS mileage rates, who can sign in |
+
+Only signed-in people can see anything, including receipt files.
+
+## Stack
+
+- Next.js 16 (App Router, server actions), Tailwind CSS 4
+- Postgres on Neon, through Drizzle ORM (`src/db/schema.ts`, migrations in `drizzle/`)
+- Receipts in a **private** Vercel Blob store. Without `BLOB_READ_WRITE_TOKEN` they are kept in the database instead (fine for local use).
+- Sign-in: email + password (bcrypt), signed session cookie (`jose`)
+
+## Run it locally
+
+```bash
+cp .env.example .env        # fill in DATABASE_URL, AUTH_SECRET, SETUP_CODE
+npm install
+npm run db:migrate          # creates tables and the starting deadlines, checklist and mileage rates
+npm run dev
+```
+
+Open http://localhost:3000. With no logins yet it sends you to `/setup`, which asks for `SETUP_CODE` and creates the first login.
+You can also create a login from the command line: `npm run user:create -- email "Name" "password"`.
+
+## Deploy (Vercel + Neon)
+
+1. Create a Neon project and copy the **pooled** connection string.
+2. Import this repo into Vercel.
+3. In the Vercel project, add a **private** Blob store (Storage → Blob → access: private). This adds `BLOB_READ_WRITE_TOKEN`.
+4. Add environment variables: `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`), `SETUP_CODE`.
+5. Deploy. The `vercel-build` script runs the migrations before building.
+6. Visit `/setup` once to create Jonathan's login, then add Genesis under Settings → People who can sign in. Remove `SETUP_CODE` afterwards.
+
+## Placeholders to confirm with the CPA
+
+- IRS mileage rate for 2027 (only the 2026 rates are seeded)
+- Federal income tax rate (12% is a guess), Georgia 4.865% assumed for 2027, SE tax 15.3% × 92.35%
+- 1099-NEC threshold $2,000 (indexed for inflation from 2027)
+- Which sales are taxable, and the Georgia sales tax due dates (20th of the month after the period)

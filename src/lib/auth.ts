@@ -1,0 +1,57 @@
+import "server-only";
+import { SignJWT, jwtVerify } from "jose";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+
+export const SESSION_COOKIE = "ah_session";
+const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
+
+export function secretKey() {
+  const s = process.env.AUTH_SECRET;
+  if (!s || s.length < 16) throw new Error("AUTH_SECRET must be set (16+ characters)");
+  return new TextEncoder().encode(s);
+}
+
+export async function createSession(userId: number) {
+  const token = await new SignJWT({ uid: userId })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${MAX_AGE}s`)
+    .sign(secretKey());
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE,
+  });
+}
+
+export async function destroySession() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function currentUser() {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secretKey());
+    const uid = Number(payload.uid);
+    const [user] = await db
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name })
+      .from(schema.users)
+      .where(eq(schema.users.id, uid));
+    return user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Use at the top of every page, route and server action. */
+export async function requireUser() {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  return user;
+}

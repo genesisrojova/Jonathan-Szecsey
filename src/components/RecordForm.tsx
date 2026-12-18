@@ -1,0 +1,119 @@
+"use client";
+
+import { startTransition, useActionState } from "react";
+import Link from "next/link";
+import { saveEntity, type FormState } from "@/app/actions";
+import { ENTITIES, type EntityKey } from "@/lib/entities";
+import { FileInput } from "./FileInput";
+
+type Option = { id: number; name: string };
+
+function Submit({ label, pending }: { label: string; pending: boolean }) {
+  return (
+    <button className="btn w-full sm:w-auto" disabled={pending}>
+      {pending ? "Saving…" : label}
+    </button>
+  );
+}
+
+export function RecordForm({
+  entity,
+  record,
+  refs,
+  today,
+  back,
+}: {
+  entity: EntityKey;
+  record?: Record<string, unknown> | null;
+  refs: { customers: Option[]; workers: Option[] };
+  today: string;
+  back?: string;
+}) {
+  const def = ENTITIES[entity];
+  const [state, action, pending] = useActionState<FormState, FormData>(saveEntity, undefined);
+  const id = record?.id as number | undefined;
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        // Submit by hand so the form keeps what was typed if the server sends back an error.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
+      <input type="hidden" name="__entity" value={entity} />
+      {id ? <input type="hidden" name="__id" value={id} /> : null}
+      {back ? <input type="hidden" name="__back" value={back} /> : null}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {def.fields.map((f) => {
+          const raw = record?.[f.name];
+          const value = raw == null ? (record ? "" : f.defaultToday ? today : (f.defaultValue ?? "")) : String(raw);
+          const wide = f.type === "textarea" || f.type === "file";
+          const common = { id: f.name, name: f.name, required: f.required, defaultValue: value };
+          let control: React.ReactNode;
+          if (f.type === "file") {
+            return (
+              <div key={f.name} className="sm:col-span-2">
+                <FileInput name={f.name} label={f.label} existingId={(raw as number | null) ?? null} />
+              </div>
+            );
+          } else if (f.type === "textarea") {
+            control = <textarea {...common} rows={2} className="input" placeholder={f.placeholder} />;
+          } else if (f.type === "select") {
+            control = (
+              <select {...common} className="input">
+                <option value="">Choose…</option>
+                {f.options!.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            );
+          } else if (f.type === "ref") {
+            const opts = f.ref === "customers" ? refs.customers : refs.workers;
+            control = (
+              <select {...common} className="input">
+                <option value="">{opts.length ? "Choose…" : "None added yet"}</option>
+                {opts.map((o) => (
+                  <option key={o.id} value={o.id}>{o.name}</option>
+                ))}
+              </select>
+            );
+          } else {
+            const type = f.type === "date" ? "date" : f.type === "money" || f.type === "number" ? "number" : "text";
+            control = (
+              <input
+                {...common}
+                type={type}
+                inputMode={f.type === "money" || f.type === "number" ? "decimal" : undefined}
+                step={f.type === "money" ? "0.01" : f.type === "number" ? "0.1" : undefined}
+                min={f.type === "money" || f.type === "number" ? 0 : undefined}
+                placeholder={f.placeholder}
+                className="input"
+              />
+            );
+          }
+          return (
+            <div key={f.name} className={wide ? "sm:col-span-2" : ""}>
+              <label className="label" htmlFor={f.name}>
+                {f.label}
+                {f.required ? <span className="text-red-700"> *</span> : null}
+              </label>
+              {control}
+              {f.hint ? <p className="hint">{f.hint}</p> : null}
+            </div>
+          );
+        })}
+      </div>
+
+      {state?.error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{state.error}</p> : null}
+
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+        <Link href={back ?? def.listPath} className="btn-secondary w-full sm:w-auto">Cancel</Link>
+        <Submit pending={pending} label={id ? "Save changes" : `Save ${def.singular}`} />
+      </div>
+    </form>
+  );
+}
