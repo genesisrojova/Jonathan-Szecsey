@@ -15,7 +15,7 @@ export function LoginForm() {
         <label className="label" htmlFor="password">Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
       </div>
-      {state?.error ? <p className="text-sm text-red-700" role="alert">{state.error}</p> : null}
+      {state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : null}
       <button className="btn w-full" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
     </form>
   );
@@ -42,7 +42,7 @@ export function SetupForm() {
         <label className="label" htmlFor="password">Password (10+ characters)</label>
         <input id="password" name="password" type="password" minLength={10} autoComplete="new-password" required className="input" />
       </div>
-      {state?.error ? <p className="text-sm text-red-700" role="alert">{state.error}</p> : null}
+      {state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : null}
       <button className="btn w-full" disabled={pending}>{pending ? "Creating…" : "Create login"}</button>
     </form>
   );

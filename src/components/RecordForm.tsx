@@ -99,7 +99,7 @@ export function RecordForm({
             <div key={f.name} className={wide ? "sm:col-span-2" : ""}>
               <label className="label" htmlFor={f.name}>
                 {f.label}
-                {f.required ? <span className="text-red-700"> *</span> : null}
+                {f.required ? <span className="text-clay-700"> *</span> : null}
               </label>
               {control}
               {f.hint ? <p className="hint">{f.hint}</p> : null}
@@ -108,7 +108,7 @@ export function RecordForm({
         })}
       </div>
 
-      {state?.error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{state.error}</p> : null}
+      {state?.error ? <p className="rounded-lg bg-clay-50 px-3 py-2 text-sm text-clay-700" role="alert">{state.error}</p> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         <Link href={back ?? def.listPath} className="btn-secondary w-full sm:w-auto">Cancel</Link>
