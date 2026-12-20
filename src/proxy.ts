@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const PUBLIC = ["/login", "/setup"];
+const PUBLIC = ["/login", "/setup", "/forgot", "/reset", "/api/cron"];
 
 // First line of defence: send signed-out visitors to /login.
 // Every page, route and action also checks the session itself (requireUser).
