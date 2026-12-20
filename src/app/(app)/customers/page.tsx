@@ -33,7 +33,7 @@ export default async function CustomersPage() {
                 <span className="text-stone-500">{c.buysToResell === "Yes" ? "Missing" : "Not needed"}</span>
               ),
               money(c.salesTotal),
-              c.unpaid ? <span className="font-semibold text-amber-700">{money(c.unpaid)}</span> : money(0),
+              c.unpaid ? <span className="font-semibold text-wheat-700">{money(c.unpaid)}</span> : money(0),
               <EditLink key="e" entity="customers" id={c.id} />,
             ],
           }))}

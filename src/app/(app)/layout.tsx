@@ -8,9 +8,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await requireUser();
   const year = await getYear();
   return (
-    <div>
+    <div className="lg:pl-60">
       <Nav year={year} userName={user.name} />
-      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-6 lg:ml-56 lg:px-8 lg:py-8">{children}</main>
+      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
 }

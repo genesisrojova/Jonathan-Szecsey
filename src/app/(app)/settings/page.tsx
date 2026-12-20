@@ -93,7 +93,7 @@ export default async function SettingsPage() {
           {rates.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>From <strong>{fmtDate(r.startsOn)}</strong>: ${r.ratePerMile} per mile <span className="text-stone-500">{r.source}</span></span>
-              <form action={deleteMileageRate}><input type="hidden" name="id" value={r.id} /><button className="text-xs text-red-700 underline">Remove</button></form>
+              <form action={deleteMileageRate}><input type="hidden" name="id" value={r.id} /><button className="text-xs text-clay-700 underline">Remove</button></form>
             </li>
           ))}
         </ul>
@@ -112,7 +112,7 @@ export default async function SettingsPage() {
               <span>{u.name} <span className="text-stone-500">{u.email}</span>{u.id === me.id ? " (you)" : ""}</span>
               {u.id !== me.id ? (
                 <details>
-                  <summary className="cursor-pointer text-xs text-red-700 underline">Remove</summary>
+                  <summary className="cursor-pointer text-xs text-clay-700 underline">Remove</summary>
                   <form action={removeUser} className="mt-1"><input type="hidden" name="id" value={u.id} /><button className="btn-danger btn-small">Yes, remove</button></form>
                 </details>
               ) : null}

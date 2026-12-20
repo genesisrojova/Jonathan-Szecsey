@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Bookkeeping and tax records for Abundant Harvest LLC",
     start_url: "/",
     display: "standalone",
-    background_color: "#faf7f2",
-    theme_color: "#2f6129",
+    background_color: "#f5f1e8",
+    theme_color: "#1f5e3b",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }
