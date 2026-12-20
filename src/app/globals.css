@@ -4,29 +4,36 @@
   --color-leaf-50: #f2f8f1;
   --color-leaf-100: #e0eedd;
   --color-leaf-200: #c1ddbb;
-  --color-leaf-600: #3f7a37;
-  --color-leaf-700: #2f6129;
-  --color-leaf-800: #244b20;
-  --color-leaf-900: #1a3618;
-  --color-soil-50: #faf7f2;
-  --color-soil-100: #f1eadf;
+  --color-leaf-600: #3F8F3A;
+  --color-leaf-700: #1F5E3B;
+  --color-leaf-800: #184A2F;
+  --color-leaf-900: #123722;
+  --color-soil-50: #F5F1E8;
+  --color-soil-100: #ECE3D3;
 
-  /* Jonathan's colors: green, brown, sky blue. Neutrals are warm browns. */
+  /* Jonathan's palette: garden green #3F8F3A, evergreen #1F5E3B, dark soil #5A3A22,
+     sky #3A8FD1, off-white #F5F1E8, text #1E2A1F, marigold #E0A526, terracotta #B5562E. */
   --color-stone-50: #f8f4ee;
   --color-stone-100: #efe7dc;
   --color-stone-200: #e2d5c4;
   --color-stone-300: #cdb9a0;
   --color-stone-500: #8a6f55;
   --color-stone-600: #6f5642;
-  --color-stone-700: #5a4434;
+  --color-stone-700: #5A3A22;
   --color-stone-800: #45342a;
-  --color-stone-900: #2e231c;
+  --color-stone-900: #1E2A1F;
   --color-sky-50: #eef7fd;
   --color-sky-100: #d7edfa;
   --color-sky-200: #b3dcf5;
-  --color-sky-300: #8ccbf0;
-  --color-sky-600: #2d74a8;
-  --color-sky-700: #235d88;
+  --color-sky-300: #8CC0EA;
+  --color-sky-600: #3A8FD1;
+  --color-sky-700: #2B6FA6;
+  --color-marigold-100: #F8EBC6;
+  --color-marigold-500: #E0A526;
+  --color-marigold-800: #7A5608;
+  --color-terra-100: #F3DDD2;
+  --color-terra-600: #B5562E;
+  --color-terra-800: #7E3519;
 }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -57,8 +64,8 @@ body { @apply bg-soil-50 text-stone-900 antialiased; }
 .table tr:last-child td { @apply border-b-0; }
 .num { @apply text-right tabular-nums whitespace-nowrap; }
 .pill { @apply inline-block rounded-full px-2 py-0.5 text-xs font-semibold; }
-.pill-red { @apply bg-red-100 text-red-800; }
-.pill-amber { @apply bg-amber-100 text-amber-800; }
+.pill-red { @apply bg-terra-100 text-terra-800; }
+.pill-amber { @apply bg-marigold-100 text-marigold-800; }
 .pill-green { @apply bg-leaf-100 text-leaf-800; }
 .pill-grey { @apply bg-stone-100 text-stone-700; }
 .link { @apply font-medium text-leaf-700 underline-offset-2 hover:underline; }
