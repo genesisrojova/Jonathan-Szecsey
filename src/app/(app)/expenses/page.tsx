@@ -43,7 +43,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               e.vendor ?? "",
               e.description ?? "",
               e.category ?? <span className="pill pill-amber">No category</span>,
-              money(e.amount),
+              e.amount < 0 ? <span key="a">{money(e.amount)} <span className="pill pill-grey">Refund</span></span> : money(e.amount),
               e.paidWith && PERSONAL_PAID_WITH.includes(e.paidWith) ? <span className="pill pill-amber">{e.paidWith}</span> : (e.paidWith ?? ""),
               e.fileId ? <FileLink id={e.fileId} /> : <span className="pill pill-red">Missing</span>,
               <EditLink key="e" entity="expenses" id={e.id} />,

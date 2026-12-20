@@ -1,8 +1,74 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ENTITIES, type EntityKey, type Field } from "./entities";
 import { saveUpload, deleteStoredFile } from "./files";
+import { termsDays } from "./constants";
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export type SaleLine = { priceId: number | null; item: string; unit: string | null; qty: number; unitPrice: number };
+
+/** Reads the item lines the sale form sends as JSON in "__lines". */
+export function parseLines(raw: FormDataEntryValue | null): { lines: SaleLine[]; error?: string } {
+  if (typeof raw !== "string" || !raw.trim()) return { lines: [] };
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { lines: [], error: "The item lines could not be read. Try again." };
+  }
+  if (!Array.isArray(data)) return { lines: [] };
+  const lines: SaleLine[] = [];
+  for (const d of data.slice(0, 60)) {
+    const o = (d ?? {}) as Record<string, unknown>;
+    const item = String(o.item ?? "").trim().slice(0, 200);
+    const qtyRaw = String(o.qty ?? "").trim();
+    const priceRaw = String(o.unitPrice ?? "").replace(/[$,\s]/g, "");
+    if (!item && !qtyRaw && !priceRaw) continue; // blank row
+    const qty = Number(qtyRaw);
+    const unitPrice = Number(priceRaw);
+    if (!item) return { lines: [], error: "Each item line needs an item name." };
+    if (!Number.isFinite(qty) || qty <= 0) return { lines: [], error: `Enter how many for ${item}.` };
+    if (!priceRaw || !Number.isFinite(unitPrice) || unitPrice < 0) return { lines: [], error: `Enter a price for ${item}.` };
+    const pid = Number(o.priceId);
+    lines.push({
+      priceId: Number.isInteger(pid) && pid > 0 ? pid : null,
+      item,
+      unit: String(o.unit ?? "").trim().slice(0, 40) || null,
+      qty: Math.round(qty * 100) / 100,
+      unitPrice: r2(unitPrice),
+    });
+  }
+  return { lines };
+}
+
+export const lineTotal = (l: { qty: number; unitPrice: number }) => r2(l.qty * l.unitPrice);
+
+export function linesSummary(lines: { item: string; unit: string | null; qty: number }[]) {
+  return lines.map((l) => `${+l.qty.toFixed(2)}${l.unit ? ` ${l.unit}` : ""} ${l.item}`).join(", ");
+}
+
+export async function getSaleLines(saleId: number) {
+  return db.select().from(schema.saleItems).where(eq(schema.saleItems.saleId, saleId)).orderBy(asc(schema.saleItems.sortOrder), asc(schema.saleItems.id));
+}
+
+function addDays(iso: string, days: number) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** The next invoice number: one more than the highest number used so far, starting at 1001. */
+export async function nextInvoiceNo() {
+  const rows = await db.select({ n: schema.sales.invoiceNo }).from(schema.sales);
+  let max = 1000;
+  for (const r of rows) {
+    const n = Number(r.n);
+    if (Number.isInteger(n) && n > max && n < 1e9) max = n;
+  }
+  return String(max + 1);
+}
 
 export const TABLES = {
   sales: schema.sales,
@@ -25,7 +91,7 @@ export async function getRecord(key: EntityKey, id: number) {
   return (row ?? null) as Record<string, unknown> | null;
 }
 
-function parseField(f: Field, raw: FormDataEntryValue | null): { value: unknown; error?: string } {
+function parseField(f: Field, raw: FormDataEntryValue | null, previous?: unknown): { value: unknown; error?: string } {
   const s = typeof raw === "string" ? raw.trim() : "";
   if (f.type === "file") return { value: undefined };
   if (!s) {
@@ -48,7 +114,8 @@ function parseField(f: Field, raw: FormDataEntryValue | null): { value: unknown;
       return Number.isInteger(n) ? { value: n } : { value: null };
     }
     case "select":
-      if (f.options && !f.options.includes(s)) return { value: null, error: `Pick a ${f.label} from the list.` };
+      // An older free-text value (from before the field became a list) may be kept as it is.
+      if (f.options && !f.options.includes(s) && s !== previous) return { value: null, error: `Pick a ${f.label} from the list.` };
       return { value: s };
     default:
       return { value: s.slice(0, 2000) };
@@ -62,15 +129,44 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
   const t: AnyTable = TABLES[key];
   const values: Record<string, unknown> = {};
   const errors: string[] = [];
+  const existing = id ? await getRecord(key, id) : null;
+  if (id && !existing) return { ok: false, error: "That entry no longer exists." };
   for (const f of def.fields) {
-    const { value, error } = parseField(f, form.get(f.name));
+    if (f.virtual) continue;
+    const { value, error } = parseField(f, form.get(f.name), existing?.[f.name]);
     if (error) errors.push(error);
     else if (value !== undefined) values[f.name] = value;
   }
+  // Sales: item lines set the amount and, if left empty, the description.
+  const { lines, error: linesError } = key === "sales" ? parseLines(form.get("__lines")) : { lines: [] as SaleLine[] };
+  if (linesError) errors.push(linesError);
+  if (key === "sales" && lines.length) {
+    values.amount = r2(lines.reduce((a, l) => a + lineTotal(l), 0));
+    if (!values.description) values.description = linesSummary(lines).slice(0, 2000);
+    const i = errors.indexOf("Amount ($) is required.");
+    if (i >= 0) errors.splice(i, 1);
+  }
   if (errors.length) return { ok: false, error: errors.join(" ") };
 
-  const existing = id ? await getRecord(key, id) : null;
-  if (id && !existing) return { ok: false, error: "That entry no longer exists." };
+  // Credits and refunds are saved as negative amounts, so every total takes them off.
+  const kindField = def.fields.find((f) => f.name === "kind" && f.virtual);
+  const isCredit = !!kindField && form.get("kind") === kindField.options?.[1];
+  if (kindField && typeof values.amount === "number") {
+    values.amount = isCredit ? -Math.abs(values.amount) : Math.abs(values.amount);
+    if (key === "sales" && typeof values.salesTax === "number") values.salesTax = isCredit ? -Math.abs(values.salesTax) : Math.abs(values.salesTax);
+  }
+  if (key === "sales") {
+    if (isCredit) {
+      // A credit is settled when it's given: it never shows as unpaid.
+      values.dueDate = null;
+      if (!values.datePaid) values.datePaid = values.date;
+    } else if (!values.dueDate && typeof values.date === "string") {
+      const [c] = values.customerId
+        ? await db.select({ terms: schema.customers.terms }).from(schema.customers).where(eq(schema.customers.id, values.customerId as number))
+        : [];
+      if (c?.terms) values.dueDate = addDays(values.date, termsDays(c.terms));
+    }
+  }
 
   // Files: a new upload replaces the old one; "remove" clears it.
   for (const f of def.fields.filter((x) => x.type === "file")) {
@@ -90,12 +186,23 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     }
   }
 
+  let savedId: number;
   if (id) {
     await db.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, id));
-    return { ok: true, id };
+    savedId = id;
+  } else {
+    const [row] = await db.insert(t).values(values).returning({ id: t.id });
+    savedId = row.id as number;
   }
-  const [row] = await db.insert(t).values(values).returning({ id: t.id });
-  return { ok: true, id: row.id as number };
+  if (key === "sales") {
+    await db.delete(schema.saleItems).where(eq(schema.saleItems.saleId, savedId));
+    if (lines.length) {
+      await db.insert(schema.saleItems).values(
+        lines.map((l, i) => ({ saleId: savedId, priceId: l.priceId, item: l.item, unit: l.unit, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), sortOrder: i })),
+      );
+    }
+  }
+  return { ok: true, id: savedId };
 }
 
 export async function deleteRecord(key: EntityKey, id: number) {

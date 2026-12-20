@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { createSession, destroySession, requireUser } from "@/lib/auth";
+import { createHash, randomBytes } from "node:crypto";
+import { createSession, destroySession, requireUser, restartSessions } from "@/lib/auth";
+import { appUrl, emailConfigured, sendEmail } from "@/lib/mailer";
+import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
 import { saveRecord, deleteRecord } from "@/lib/records";
 import { todayISO } from "@/lib/format";
@@ -79,7 +82,88 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   if (!user || !(await bcrypt.compare(current, user.passwordHash))) return { error: "Your current password is wrong." };
   if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), updatedAt: new Date() }).where(eq(schema.users.id, me.id));
-  return { ok: "Password changed." };
+  await restartSessions(me.id);
+  return { ok: "Password changed. Any other phone or computer signed in as you has been signed out." };
+}
+
+// ---------- forgot password ----------
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const RESET_MINUTES = 60;
+
+export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
+  const done: FormState = { ok: "If that email has a login, a reset link is on its way. It works for 1 hour. Check your spam folder too." };
+  if (!emailConfigured()) return { error: "Email links aren't set up for this app yet. Use your recovery code below." };
+  const email = str(form, "email").toLowerCase();
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  if (!user) return done;
+  // At most 3 links an hour per login.
+  const [{ recent }] = await db
+    .select({ recent: sql<number>`count(*)::int` })
+    .from(schema.passwordResets)
+    .where(and(eq(schema.passwordResets.userId, user.id), sql`${schema.passwordResets.createdAt} > now() - interval '1 hour'`));
+  if (recent >= 3) return done;
+  const token = randomBytes(32).toString("base64url");
+  await db.insert(schema.passwordResets).values({ userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_MINUTES * 60000) });
+  const link = `${appUrl()}/reset?token=${token}`;
+  const sent = await sendEmail({
+    to: [user.email],
+    subject: "Reset your Abundant Harvest Books password",
+    text: [
+      `Hi ${user.name},`,
+      ``,
+      `Someone asked to reset the password for ${user.email}. To choose a new one, open this link within 1 hour:`,
+      link,
+      ``,
+      `If it wasn't you, ignore this email. Your password stays the same.`,
+    ].join("\n"),
+  });
+  if (!sent.ok) return { error: "The reset email couldn't be sent. Try again in a few minutes, or use your recovery code." };
+  return done;
+}
+
+export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
+  const token = str(form, "token");
+  const next = str(form, "password");
+  if (next.length < 10) return { error: "Use a password of at least 10 characters." };
+  if (next !== str(form, "confirm")) return { error: "The two passwords don't match." };
+  const [row] = token ? await db.select().from(schema.passwordResets).where(eq(schema.passwordResets.tokenHash, sha256(token))) : [];
+  if (!row || row.usedAt || row.expiresAt < new Date()) return { error: "This link has expired or was already used. Ask for a new one." };
+  await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), updatedAt: new Date() }).where(eq(schema.users.id, row.userId));
+  await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, row.userId));
+  await restartSessions(row.userId);
+  redirect("/");
+}
+
+/** 20 letters and digits in 5 groups, like K7QF-2M9X-P4LR-W8NT-C3HV. */
+function newRecoveryCode() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I
+  const bytes = randomBytes(20);
+  const chars = [...bytes].map((b) => abc[b % 32]).join("");
+  return chars.match(/.{4}/g)!.join("-");
+}
+const normalizeCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+export async function createRecoveryCode(_: FormState): Promise<FormState> {
+  const me = await requireUser();
+  const code = newRecoveryCode();
+  await db.update(schema.users).set({ recoveryCodeHash: await bcrypt.hash(normalizeCode(code), 12), updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  revalidatePath("/settings");
+  return { ok: code };
+}
+
+export async function recoverWithCode(_: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email").toLowerCase();
+  const code = normalizeCode(str(form, "code"));
+  const next = str(form, "password");
+  if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  const ok = user?.recoveryCodeHash ? await bcrypt.compare(code, user.recoveryCodeHash) : false;
+  if (!user || !ok) return { error: "That email and recovery code don't match." };
+  // The code works once. Make a new one in Settings afterwards.
+  await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), recoveryCodeHash: null, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
+  await restartSessions(user.id);
+  redirect("/settings?recovered=1");
 }
 
 export async function removeUser(form: FormData) {
@@ -178,6 +262,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
     if (v && !/^\d{4}$/.test(v)) return { error: "Bank and card numbers: enter the last 4 digits only." };
   }
   for (const k of ["formedOn", "gateCardExpires"] as const) values[k] = str(form, k) || null;
+  values.monthlyEmailAuto = form.get("monthlyEmailAuto") === "on";
   const freq = str(form, "salesTaxFrequency");
   values.salesTaxFrequency = SALES_TAX_FREQUENCY.includes(freq) ? freq : "Not registered";
   const year = Number(str(form, "taxYear"));
@@ -235,4 +320,13 @@ export async function startChecklistForYear(form: FormData) {
   const items = template.length ? template.map((t) => t.item) : ["Bank statements, Jan-Dec", "Business card statements, Jan-Dec"];
   await db.insert(schema.cpaChecklist).values(items.map((item, i) => ({ year, item, sortOrder: i })));
   revalidatePath("/cpa");
+}
+
+export async function sendLastMonthNow(_: FormState): Promise<FormState> {
+  await requireUser();
+  const { year, month } = lastMonth();
+  const r = await sendMonthlySummary(year, month);
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/settings");
+  return { ok: `Sent to ${r.to.join(", ")}.` };
 }

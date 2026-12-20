@@ -49,3 +49,14 @@ export const CHECKLIST_STATUS = ["Not yet", "Included", "Not needed"];
 export const SALES_TAX_FREQUENCY = ["Monthly", "Quarterly", "Annual", "Not registered"];
 export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const EQUIPMENT_THRESHOLD = 2500;
+export const PAYMENT_TERMS = ["Paid on delivery", "Net 7", "Net 14", "Net 15", "Net 30"];
+export const DELIVERY_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const YES_NO_NA = ["Yes", "No", "Not needed"];
+export const SALE_KINDS = ["Sale", "Credit or refund to customer"];
+export const EXPENSE_KINDS = ["Purchase", "Refund from seller"];
+
+/** Days to pay from a payment-terms label: "Net 15" -> 15, anything else (paid on delivery) -> 0. */
+export function termsDays(terms: string | null | undefined) {
+  const m = terms?.match(/net\s*(\d+)/i);
+  return m ? Number(m[1]) : 0;
+}

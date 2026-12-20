@@ -10,12 +10,12 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 | Page | What it does |
 | --- | --- |
 | Dashboard | Money in, money out and profit by month, a rough tax set-aside, a "needs attention" list, and deadlines due in 30 days |
-| Sales | Every order or invoice, unpaid tracking with "Mark paid today", optional invoice photo |
+| Sales | Every order or invoice, with item lines from the price list, auto invoice numbers, due dates from the customer's terms, overdue flags, a PDF invoice to email, credits/refunds, and "Mark paid today" |
 | Expenses | Every farm purchase in IRS Schedule F categories, with a receipt photo or PDF |
 | Mileage | Business trips; the IRS rate is applied by date |
 | Equipment | Purchases over $2,500 (kept out of profit; the CPA decides the deduction) |
 | Labor | Workers (W-9 upload) and payments, with a 1099-NEC flag at the threshold ($2,000) |
-| Customers | Payment terms and ST-5 resale certificate status (with upload) |
+| Customers | Payment terms, invoice email, delivery day, a new-buyer checklist (vendor form, W-9 sent, insurance certificate, ST-5) |
 | Price list | Items, units, prices and seasons (shown as a helper on the sale form) |
 | Sales tax | Taxable vs resale sales by month and quarter, due dates, and filed/paid tracking |
 | Deadlines | 2027 tax and filing dates with status |
@@ -23,6 +23,16 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 | Settings | Business info (EIN, bank last 4, CPA, GATE card), tax rates, IRS mileage rates, who can sign in |
 
 Only signed-in people can see anything, including receipt files.
+
+Sign-in has **Forgot password**: an emailed reset link (when email is set up) or a one-time recovery code made in Settings. Changing or resetting a password signs out every other device.
+
+### Email (optional)
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified at resend.com) to turn on:
+- reset-password emails, and
+- the **automatic monthly summary** (Settings → "Send the monthly summary automatically"), sent on the 2nd of each month by the Vercel cron in `vercel.json` to the monthly-summary email and the business email, with the Excel summary and receipts zip attached. Set `CRON_SECRET` so only Vercel can start it.
+
+Without them everything else works: emails are drafted on the phone, and "Forgot password" uses the recovery code.
 
 ## Stack
 

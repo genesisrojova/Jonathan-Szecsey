@@ -8,6 +8,11 @@ import {
   YES_NO,
   DEADLINE_STATUS,
   APPLIES_OPTIONS,
+  PAYMENT_TERMS,
+  DELIVERY_DAYS,
+  YES_NO_NA,
+  SALE_KINDS,
+  EXPENSE_KINDS,
 } from "./constants";
 
 export type FieldType = "text" | "textarea" | "date" | "money" | "number" | "select" | "file" | "ref";
@@ -25,6 +30,8 @@ export type Field = {
   defaultValue?: string;
   /** Folder name used for uploads. */
   folder?: string;
+  /** Not a database column: "kind" picks whether the amount is saved as a credit (negative). */
+  virtual?: boolean;
 };
 
 export type EntityDef = {
@@ -53,14 +60,16 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Sales",
     singular: "sale",
     listPath: "/sales",
-    intro: "One entry per order or invoice. Add the date paid when the money comes in.",
+    intro: "One entry per order or invoice. Add the items, and the date paid when the money comes in.",
     fields: [
+      { name: "kind", label: "Type", type: "select", options: SALE_KINDS, defaultValue: SALE_KINDS[0], virtual: true, hint: "A credit or refund lowers your sales, for example when a chef is credited for a short or damaged item." },
       { name: "date", label: "Date delivered", type: "date", required: true, defaultToday: true },
       { name: "customerId", label: "Customer", type: "ref", ref: "customers", hint: "Not listed? Add them on the Customers page first." },
-      { name: "invoiceNo", label: "Invoice #", type: "text", placeholder: "1001" },
-      { name: "description", label: "What was sold", type: "textarea", placeholder: "6 lb mixed greens, 50 squash blossoms" },
+      { name: "invoiceNo", label: "Invoice #", type: "text", placeholder: "1001", hint: "The next number is filled in for you." },
+      { name: "dueDate", label: "Payment due", type: "date", hint: "Leave empty to use the customer's payment terms." },
+      { name: "description", label: "What was sold", type: "textarea", placeholder: "6 lb mixed greens, 50 squash blossoms", hint: "Filled in from the items if you leave it empty." },
       { name: "category", label: "Income category", type: "select", options: INCOME_CATEGORIES.map((c) => c.name), defaultValue: "Restaurant sales" },
-      { name: "amount", label: "Amount ($)", type: "money", required: true },
+      { name: "amount", label: "Amount ($)", type: "money", required: true, hint: "Adds up the items for you. Type it yourself only if you skip the items." },
       { name: "taxable", label: "Taxable sale?", type: "select", options: TAXABLE_OPTIONS, hint: "Restaurants that resell your produce give you an ST-5 certificate. CPA to confirm what is taxable." },
       { name: "salesTax", label: "Sales tax collected ($)", type: "money", hint: "Leave at 0 unless you are registered and charged tax." },
       { name: "payMethod", label: "Payment method", type: "select", options: SALE_PAY_METHODS },
@@ -76,6 +85,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     listPath: "/expenses",
     intro: "One entry per farm purchase. Snap the receipt and attach it here. Big items over $2,500 go on Equipment. Paid help goes on Labor.",
     fields: [
+      { name: "kind", label: "Type", type: "select", options: EXPENSE_KINDS, defaultValue: EXPENSE_KINDS[0], virtual: true, hint: "Got money back from a seller? Pick Refund. It lowers that category's total." },
       { name: "date", label: "Date", type: "date", required: true, defaultToday: true },
       { name: "vendor", label: "Vendor / seller", type: "text", placeholder: "Johnny's Seeds" },
       { name: "description", label: "What it was", type: "text", placeholder: "Spring seed order" },
@@ -154,19 +164,25 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Customers",
     singular: "customer",
     listPath: "/customers",
-    intro: "Each restaurant and customer: how they pay, their terms, and whether their ST-5 resale certificate is on file.",
+    intro: "Each restaurant and customer: how they pay, their terms, and the new-buyer checklist (paperwork, ST-5, delivery).",
     fields: [
       { name: "name", label: "Customer name", type: "text", required: true, placeholder: "Chef Marco's Bistro" },
       { name: "type", label: "Type", type: "select", options: CUSTOMER_TYPES, defaultValue: "Restaurant" },
       { name: "contact", label: "Contact person", type: "text" },
       { name: "phoneEmail", label: "Phone or email", type: "text" },
+      { name: "billingEmail", label: "Email for invoices", type: "text", placeholder: "accounts@restaurant.com", hint: "Where invoices and reminders go, if not the email above." },
       { name: "payMethod", label: "How they pay", type: "select", options: SALE_PAY_METHODS },
-      { name: "terms", label: "Payment terms", type: "text", placeholder: "Paid on delivery, Net 15, Net 30" },
+      { name: "terms", label: "Payment terms", type: "select", options: PAYMENT_TERMS, hint: "Sets the due date on each invoice. Net 15 = due 15 days after delivery." },
+      { name: "deliveryDay", label: "Delivery day", type: "select", options: DELIVERY_DAYS, defaultValue: "Thursday" },
+      { name: "dropOff", label: "Drop-off instructions", type: "text", placeholder: "Back door, ask for the sous chef" },
+      { name: "vendorFormDone", label: "Their vendor or new-supplier form done?", type: "select", options: YES_NO_NA, hint: "Some restaurants have their own form to set you up as a supplier." },
+      { name: "w9Sent", label: "Your W-9 sent to them?", type: "select", options: YES_NO_NA, hint: "Restaurants often ask suppliers for a W-9 before they can pay." },
+      { name: "insuranceCert", label: "Insurance certificate sent?", type: "select", options: YES_NO_NA, hint: "Only if they ask for proof of liability insurance." },
       { name: "buysToResell", label: "Buys to resell? (restaurant)", type: "select", options: YES_NO },
       { name: "st5OnFile", label: "ST-5 certificate on file?", type: "select", options: YES_NO },
       { name: "st5Date", label: "ST-5 date received", type: "date" },
       { name: "st5FileId", label: "ST-5 photo or PDF", type: "file", folder: "st5" },
-      { name: "notes", label: "Notes", type: "textarea", placeholder: "Delivers Thursday, back door" },
+      { name: "notes", label: "Notes", type: "textarea", placeholder: "Prefers texts, orders by Monday 5 PM" },
     ],
   },
   prices: {

@@ -2,6 +2,11 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { money } from "@/lib/format";
 
+export async function priceOptions() {
+  const items = await db.select().from(schema.prices).orderBy(asc(schema.prices.item));
+  return items.map((p) => ({ id: p.id, item: p.item, unit: p.unit, price: p.price }));
+}
+
 export async function PriceHelper() {
   const items = await db.select().from(schema.prices).orderBy(asc(schema.prices.item));
   if (!items.length) return null;
