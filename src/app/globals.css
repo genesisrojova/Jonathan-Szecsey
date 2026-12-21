@@ -39,17 +39,17 @@
   --color-sky-600: #3a8fd1;
   --color-sky-700: #2a6fa6;
 
-  /* Terracotta #C0613F */
+  /* Terracotta #B5562E */
   --color-clay-50: #fbefe9;
   --color-clay-100: #f4d8cc;
-  --color-clay-600: #c0613f;
-  --color-clay-700: #9c4a2e;
+  --color-clay-600: #b5562e;
+  --color-clay-700: #8e3f21;
 
-  /* Marigold #E8A33D */
+  /* Marigold #E0A526 */
   --color-wheat-50: #fdf5e6;
   --color-wheat-100: #f8e2b8;
-  --color-wheat-500: #e8a33d;
-  --color-wheat-700: #8a5a10;
+  --color-wheat-500: #e0a526;
+  --color-wheat-700: #7a5608;
 }
 
 html { -webkit-text-size-adjust: 100%; }
