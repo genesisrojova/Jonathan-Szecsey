@@ -62,7 +62,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     listPath: "/sales",
     intro: "One entry per order or invoice. Add the items, and the date paid when the money comes in.",
     fields: [
-      { name: "kind", label: "Type", type: "select", options: SALE_KINDS, defaultValue: SALE_KINDS[0], virtual: true, hint: "A credit or refund lowers your sales, for example when a chef is credited for a short or damaged item." },
+      { name: "kind", label: "Type", type: "select", options: SALE_KINDS, defaultValue: SALE_KINDS[0], virtual: true, hint: "Short on an item? Just lower it on the invoice. Poor-quality item already delivered? Add a credit here, and it comes off that customer's next invoice." },
       { name: "date", label: "Date delivered", type: "date", required: true, defaultToday: true },
       { name: "customerId", label: "Customer", type: "ref", ref: "customers", hint: "Not listed? Add them on the Customers page first." },
       { name: "invoiceNo", label: "Invoice #", type: "text", placeholder: "1001", hint: "The next number is filled in for you." },
@@ -172,7 +172,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
       { name: "phoneEmail", label: "Phone or email", type: "text" },
       { name: "billingEmail", label: "Email for invoices", type: "text", placeholder: "accounts@restaurant.com", hint: "Where invoices and reminders go, if not the email above." },
       { name: "payMethod", label: "How they pay", type: "select", options: SALE_PAY_METHODS },
-      { name: "terms", label: "Payment terms", type: "select", options: PAYMENT_TERMS, hint: "Sets the due date on each invoice. Net 15 = due 15 days after delivery." },
+      { name: "terms", label: "Payment terms", type: "select", options: PAYMENT_TERMS, hint: "Sets the due date on each invoice. Paid on delivery = cash or check at the door. Net 30 = due 30 days after the invoice (check or bank transfer)." },
       { name: "deliveryDay", label: "Delivery day", type: "select", options: DELIVERY_DAYS, defaultValue: "Thursday" },
       { name: "dropOff", label: "Drop-off instructions", type: "text", placeholder: "Back door, ask for the sous chef" },
       { name: "vendorFormDone", label: "Their vendor or new-supplier form done?", type: "select", options: YES_NO_NA, hint: "Some restaurants have their own form to set you up as a supplier." },

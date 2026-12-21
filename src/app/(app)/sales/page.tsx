@@ -3,7 +3,7 @@ import { markPaid } from "@/app/actions";
 import { AddButton, ExcelButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { ENTITIES } from "@/lib/entities";
-import { getYear, loadYear, monthOf, saleStatus } from "@/lib/reports";
+import { amountOwed, getYear, loadYear, monthOf, saleStatus } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import { reminderLink } from "@/lib/email";
 
@@ -27,8 +27,8 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />
-        <Stat label="Unpaid" value={money(unpaid.reduce((a, s) => a + s.amount, 0))} tone={unpaid.length ? "amber" : undefined} note={`${unpaid.length} invoices`} />
-        <Stat label="Overdue" value={money(overdue.reduce((a, s) => a + s.amount, 0))} tone={overdue.length ? "red" : undefined} note={`${overdue.length} past their due date`} />
+        <Stat label="Unpaid" value={money(unpaid.reduce((a, s) => a + amountOwed(s, d), 0))} tone={unpaid.length ? "amber" : undefined} note={`${unpaid.length} invoices`} />
+        <Stat label="Overdue" value={money(overdue.reduce((a, s) => a + amountOwed(s, d), 0))} tone={overdue.length ? "red" : undefined} note={`${overdue.length} past their due date`} />
       </div>
       <div className="no-print mb-3 flex gap-3 text-sm">
         <Link href={month != null ? `/sales?month=${month + 1}` : "/sales"} className={!unpaidOnly ? "font-semibold" : "link"}>All</Link>
@@ -77,7 +77,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                       <button className="btn-secondary btn-small">Mark paid today</button>
                     </form>
                     {(() => {
-                      const href = c ? reminderLink(c, s, d.settings.legalName) : null;
+                      const href = c ? reminderLink(c, { ...s, amount: amountOwed(s, d) }, d.settings.legalName) : null;
                       return href ? <a href={href} className="link text-xs">Email reminder</a> : null;
                     })()}
                   </span>

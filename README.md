@@ -32,6 +32,8 @@ Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on a domain verified at resend
 - reset-password emails, and
 - the **automatic monthly summary** (Settings → "Send the monthly summary automatically"), sent on the 2nd of each month by the Vercel cron in `vercel.json` to the monthly-summary email and the business email, with the Excel summary and receipts zip attached. Set `CRON_SECRET` so only Vercel can start it.
 
+**No website domain yet?** Create the Resend account with the business Gmail itself (abundantharvestfresh@gmail.com) and set `EMAIL_FROM` to `Abundant Harvest <onboarding@resend.dev>`. Resend's shared test sender only delivers to the email that owns the Resend account, which here is exactly who should get the monthly summary and reset emails. It can't send to anyone else (for example the CPA), so move to a verified domain if that's ever needed.
+
 Without them everything else works: emails are drafted on the phone, and "Forgot password" uses the recovery code.
 
 ## Stack

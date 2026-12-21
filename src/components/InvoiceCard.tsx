@@ -1,5 +1,5 @@
 import { EmailFiles } from "./EmailFiles";
-import { customerEmail, invoiceFileName, invoiceTitle, isCreditSale, loadInvoice } from "@/lib/invoice";
+import { amountDue, creditsTotal, customerEmail, invoiceFileName, invoiceTitle, isCreditSale, loadInvoice } from "@/lib/invoice";
 import { fmtDate, money } from "@/lib/format";
 
 /** On a sale's edit page: open, download or email the invoice PDF. */
@@ -14,8 +14,8 @@ export async function InvoiceCard({ id }: { id: number }) {
     `Hi ${customer?.contact ?? customer?.name ?? "there"},`,
     ``,
     credit
-      ? `Attached is ${title.toLowerCase()} for ${money(Math.abs(sale.amount))}.`
-      : `Attached is ${title.toLowerCase()} for the ${fmtDate(sale.date)} delivery: ${money(sale.amount + (sale.salesTax ?? 0))}${sale.dueDate && !sale.datePaid ? `, due ${fmtDate(sale.dueDate)}` : ""}.`,
+      ? `Attached is ${title.toLowerCase()} for ${money(Math.abs(sale.amount))}. It comes off your next order.`
+      : `Attached is ${title.toLowerCase()} for the ${fmtDate(sale.date)} delivery: ${money(amountDue(inv))}${creditsTotal(inv) ? ` after your ${money(creditsTotal(inv))} credit` : ""}${sale.dueDate && !sale.datePaid ? `, due ${fmtDate(sale.dueDate)}` : ""}.`,
     ``,
     `Thank you!`,
     `Jonathan, ${biz}`,

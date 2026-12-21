@@ -149,6 +149,8 @@ export const sales = pgTable("sales", {
   salesTax: money("sales_tax").default(0),
   payMethod: text("pay_method"),
   datePaid: date("date_paid"),
+  /** On a credit: the later invoice it was taken off (Jonathan credits a chef on their next order). Empty = still open. */
+  creditOnSaleId: integer("credit_on_sale_id"),
   fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
   notes: text("notes"),
   ...stamps,

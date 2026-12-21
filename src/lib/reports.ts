@@ -123,6 +123,12 @@ export function unpaidSales(d: YearData) {
   return d.sales.filter((s) => !s.datePaid && s.amount > 0);
 }
 
+/** What the customer still owes on an open invoice: its total less any credits taken off it. */
+export function amountOwed(s: { id: number; amount: number }, d: YearData) {
+  const credits = d.sales.filter((c) => c.amount < 0 && c.creditOnSaleId === s.id).reduce((a, c) => a + c.amount, 0);
+  return r2(Math.max(0, s.amount + credits));
+}
+
 export type SaleStatus =
   | { state: "credit" }
   | { state: "paid"; on: string }
@@ -185,7 +191,7 @@ export function st5Missing(c: { type: string | null; buysToResell: string | null
 export function checks(d: YearData) {
   const unpaid = unpaidSales(d);
   return {
-    unpaidAmount: r2(unpaid.reduce((a, s) => a + s.amount, 0)),
+    unpaidAmount: r2(unpaid.reduce((a, s) => a + amountOwed(s, d), 0)),
     unpaidCount: unpaid.length,
     overdueCount: unpaid.filter((s) => saleStatus(s).state === "overdue").length,
     customersNotSetUp: d.customers.filter((c) => customerSetup(c).missing.length > 0).length,
@@ -212,7 +218,7 @@ export function customerTotals(d: YearData) {
     return {
       ...c,
       salesTotal: r2(mine.reduce((a, s) => a + s.amount, 0)),
-      unpaid: r2(mine.filter((s) => !s.datePaid && s.amount > 0).reduce((a, s) => a + s.amount, 0)),
+      unpaid: r2(mine.filter((s) => !s.datePaid && s.amount > 0).reduce((a, s) => a + amountOwed(s, d), 0)),
     };
   });
 }
