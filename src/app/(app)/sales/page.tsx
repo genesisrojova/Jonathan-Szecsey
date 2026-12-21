@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { markPaid } from "@/app/actions";
-import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { AddButton, ExcelButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf, saleStatus } from "@/lib/reports";
@@ -24,7 +24,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<AddButton href="/new/sales" label="Add sale" />} />
+      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Unpaid" value={money(unpaid.reduce((a, s) => a + s.amount, 0))} tone={unpaid.length ? "amber" : undefined} note={`${unpaid.length} invoices`} />
