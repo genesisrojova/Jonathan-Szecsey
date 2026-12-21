@@ -39,16 +39,16 @@ export function MonthlyEmail({
     `Jonathan`,
   ].join("\n");
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+    <div className="flex flex-wrap items-end gap-3">
       <div>
         <label className="label" htmlFor="email-month">Month</label>
-        <select id="email-month" value={month} onChange={(e) => setMonth(Number(e.target.value))} className="input w-40">
+        <select id="email-month" value={month} onChange={(e) => setMonth(Number(e.target.value))} className="input w-36">
           {MONTHS.map((m, i) => (
             <option key={m} value={i}>{m} {year}</option>
           ))}
         </select>
       </div>
-      <div className="sm:pt-6">
+      <div>
         <EmailFiles
           key={month}
           label="Email monthly summary"
