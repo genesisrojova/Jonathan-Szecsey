@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { AddButton, ExcelButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
@@ -21,7 +21,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<AddButton href="/new/expenses" label="Add expense" />} />
+      <PageHeader title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Expenses shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Missing a receipt" value={String(missing)} tone={missing ? "amber" : "green"} />

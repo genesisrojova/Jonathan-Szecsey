@@ -13,8 +13,21 @@ export function PageHeader({ title, intro, actions }: { title: string; intro?: s
         <h1 className="text-[28px] leading-tight font-semibold sm:text-[32px]">{main}</h1>
         {intro && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-stone-600">{intro}</p>}
       </div>
-      {actions && <div className="no-print flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="no-print flex shrink-0 flex-wrap gap-2 sm:flex-nowrap">{actions}</div>}
     </div>
+  );
+}
+
+/** Downloads the list on this page (same year, month and filter) as an Excel file. */
+export function ExcelButton({ kind, year, month, show }: { kind: "sales" | "expenses" | "mileage"; year: number; month: number | null; show?: string }) {
+  const q = new URLSearchParams({ kind, year: String(year) });
+  if (month != null) q.set("month", String(month + 1));
+  if (show) q.set("show", show);
+  return (
+    <a href={`/export/list?${q}`} className="btn-secondary" download>
+      <Icon name="download" className="h-4 w-4" />
+      Download Excel
+    </a>
   );
 }
 

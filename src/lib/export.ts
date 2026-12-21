@@ -21,6 +21,78 @@ function sheet(wb: ExcelJS.Workbook, name: string, columns: { header: string; ke
   return ws;
 }
 
+type Sale = YearData["sales"][number];
+type Expense = YearData["expenses"][number];
+type Trip = YearData["trips"][number];
+
+const expenseLine = (name: string | null) => (name ? (EXPENSE_CATEGORIES.find((c) => c.name === name)?.line ?? "") : "");
+
+/** Bold total row under a list sheet. */
+function totalRow(ws: ExcelJS.Worksheet, vals: Record<string, unknown>) {
+  const row = ws.addRow(vals);
+  row.font = { bold: true };
+  row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0EEDD" } };
+}
+
+const sum = (a: number[]) => Math.round(a.reduce((x, y) => x + y, 0) * 100) / 100;
+
+function salesSheet(wb: ExcelJS.Workbook, d: YearData, rows: Sale[], fileNames: Map<number, string>, withTotal = false) {
+  const ws = sheet(
+    wb, "Sales",
+    [
+      { header: "Date delivered", key: "date", width: 13 }, { header: "Invoice #", key: "inv", width: 10 }, { header: "Customer", key: "cust", width: 26 },
+      { header: "What was sold", key: "desc", width: 36 }, { header: "Income category", key: "cat", width: 22 }, { header: "Taxable?", key: "tax", width: 18 },
+      { header: "Amount ($)", key: "amt", money: true, width: 12 }, { header: "Sales tax ($)", key: "st", money: true, width: 12 },
+      { header: "Payment method", key: "pm", width: 14 }, { header: "Date paid", key: "paid", width: 12 }, { header: "Invoice file", key: "file", width: 40 }, { header: "Notes", key: "notes", width: 30 },
+    ],
+    [...rows].reverse().map((r) => ({
+      date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category,
+      tax: r.taxable, amt: r.amount, st: r.salesTax, pm: r.payMethod, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID"), file: r.fileId ? fileNames.get(r.fileId) : "", notes: r.notes,
+    })),
+  );
+  if (withTotal) totalRow(ws, { date: `Total (${rows.length})`, amt: sum(rows.map((r) => r.amount)), st: sum(rows.map((r) => Number(r.salesTax ?? 0))) });
+}
+
+function expensesSheet(wb: ExcelJS.Workbook, d: YearData, rows: Expense[], fileNames: Map<number, string>, withTotal = false) {
+  const ws = sheet(
+    wb, "Expenses",
+    [
+      { header: "Date", key: "date", width: 12 }, { header: "Vendor", key: "vendor", width: 24 }, { header: "What it was", key: "desc", width: 30 },
+      { header: "Category", key: "cat", width: 24 }, { header: "Schedule F line", key: "line", width: 34 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
+      { header: "Paid with", key: "pw", width: 18 }, { header: "Receipt file", key: "file", width: 44 }, { header: "Notes", key: "notes", width: 30 },
+    ],
+    [...rows].reverse().map((r) => ({
+      date: r.date, vendor: r.vendor, desc: r.description, cat: r.category, line: expenseLine(r.category), amt: r.amount, pw: r.paidWith,
+      file: r.fileId ? fileNames.get(r.fileId) : "MISSING", notes: r.notes,
+    })),
+  );
+  if (withTotal) totalRow(ws, { date: `Total (${rows.length})`, amt: sum(rows.map((r) => r.amount)) });
+}
+
+function mileageSheet(wb: ExcelJS.Workbook, rows: Trip[], withTotal = false) {
+  const ws = sheet(
+    wb, "Mileage",
+    [
+      { header: "Date", key: "date", width: 12 }, { header: "From", key: "from", width: 18 }, { header: "To", key: "to", width: 30 }, { header: "Purpose", key: "purpose", width: 26 },
+      { header: "Miles", key: "miles", width: 8 }, { header: "IRS rate ($/mile)", key: "rate", width: 14 }, { header: "Deduction ($)", key: "ded", money: true, width: 14 },
+    ],
+    [...rows].reverse().map((t) => ({ date: t.date, from: t.fromPlace, to: t.toPlace, purpose: t.purpose, miles: t.miles, rate: t.rate, ded: t.deduction })),
+  );
+  if (withTotal) totalRow(ws, { date: `Total (${rows.length})`, miles: sum(rows.map((t) => t.miles)), ded: sum(rows.map((t) => t.deduction ?? 0)) });
+}
+
+export type ListKind = "sales" | "expenses" | "mileage";
+
+/** One list (sales, expenses or mileage) as shown on its page, with a total row. */
+export async function buildListWorkbook(d: YearData, kind: ListKind, rows: Sale[] | Expense[] | Trip[], fileNames: Map<number, string>) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Abundant Harvest Books";
+  if (kind === "sales") salesSheet(wb, d, rows as Sale[], fileNames, true);
+  else if (kind === "expenses") expensesSheet(wb, d, rows as Expense[], fileNames, true);
+  else mileageSheet(wb, rows as Trip[], true);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
 export async function buildCpaWorkbook(d: YearData, fileNames: Map<number, string>) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "Abundant Harvest Books";
@@ -71,40 +143,9 @@ export async function buildCpaWorkbook(d: YearData, fileNames: Map<number, strin
   add(["1099 threshold per worker", String(s.threshold1099)]);
   d.rates.forEach((r) => add([`IRS mileage rate from ${r.startsOn}`, `${r.ratePerMile} per mile`, r.source ?? ""]));
 
-  const cat = (name: string | null) => (name ? (EXPENSE_CATEGORIES.find((c) => c.name === name)?.line ?? "") : "");
-  sheet(
-    wb, "Sales",
-    [
-      { header: "Date delivered", key: "date", width: 13 }, { header: "Invoice #", key: "inv", width: 10 }, { header: "Customer", key: "cust", width: 26 },
-      { header: "What was sold", key: "desc", width: 36 }, { header: "Income category", key: "cat", width: 22 }, { header: "Taxable?", key: "tax", width: 18 },
-      { header: "Amount ($)", key: "amt", money: true, width: 12 }, { header: "Sales tax ($)", key: "st", money: true, width: 12 },
-      { header: "Payment method", key: "pm", width: 14 }, { header: "Date paid", key: "paid", width: 12 }, { header: "Invoice file", key: "file", width: 40 }, { header: "Notes", key: "notes", width: 30 },
-    ],
-    [...d.sales].reverse().map((r) => ({
-      date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category,
-      tax: r.taxable, amt: r.amount, st: r.salesTax, pm: r.payMethod, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID"), file: r.fileId ? fileNames.get(r.fileId) : "", notes: r.notes,
-    })),
-  );
-  sheet(
-    wb, "Expenses",
-    [
-      { header: "Date", key: "date", width: 12 }, { header: "Vendor", key: "vendor", width: 24 }, { header: "What it was", key: "desc", width: 30 },
-      { header: "Category", key: "cat", width: 24 }, { header: "Schedule F line", key: "line", width: 34 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
-      { header: "Paid with", key: "pw", width: 18 }, { header: "Receipt file", key: "file", width: 44 }, { header: "Notes", key: "notes", width: 30 },
-    ],
-    [...d.expenses].reverse().map((r) => ({
-      date: r.date, vendor: r.vendor, desc: r.description, cat: r.category, line: cat(r.category), amt: r.amount, pw: r.paidWith,
-      file: r.fileId ? fileNames.get(r.fileId) : "MISSING", notes: r.notes,
-    })),
-  );
-  sheet(
-    wb, "Mileage",
-    [
-      { header: "Date", key: "date", width: 12 }, { header: "From", key: "from", width: 18 }, { header: "To", key: "to", width: 30 }, { header: "Purpose", key: "purpose", width: 26 },
-      { header: "Miles", key: "miles", width: 8 }, { header: "IRS rate ($/mile)", key: "rate", width: 14 }, { header: "Deduction ($)", key: "ded", money: true, width: 14 },
-    ],
-    [...d.trips].reverse().map((t) => ({ date: t.date, from: t.fromPlace, to: t.toPlace, purpose: t.purpose, miles: t.miles, rate: t.rate, ded: t.deduction })),
-  );
+  salesSheet(wb, d, d.sales, fileNames);
+  expensesSheet(wb, d, d.expenses, fileNames);
+  mileageSheet(wb, d.trips);
   sheet(
     wb, "Equipment",
     [

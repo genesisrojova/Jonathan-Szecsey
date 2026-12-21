@@ -1,4 +1,4 @@
-import { AddButton, EditLink, Empty, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { AddButton, ExcelButton, EditLink, Empty, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
@@ -16,7 +16,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const noRate = rows.some((t) => t.rate == null);
   return (
     <div>
-      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<AddButton href="/new/mileage" label="Add trip" />} />
+      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
         <Stat label="Deduction" value={money(deduction)} />
