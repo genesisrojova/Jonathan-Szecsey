@@ -8,7 +8,7 @@ export type NavItem = { href: string; label: string; icon: string; match?: strin
 export type NavGroup = { title?: string; items: NavItem[] };
 
 function isActive(path: string, item: NavItem) {
-  if (item.href === "/") return path === "/";
+  if (item.href === "/") return path === "/" || path.startsWith("/dashboard/");
   if (path === item.href || path.startsWith(item.href + "/")) return true;
   // Add and edit pages belong to the page they came from, e.g. /new/sales -> Sales.
   return (item.match ?? []).some((m) => path.startsWith(`/new/${m}`) || path.startsWith(`/edit/${m}/`));

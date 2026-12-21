@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="lg:pl-60">
       <Nav year={year} userName={user.name} />
-      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 lg:px-10 lg:py-10">{children}</main>
     </div>
   );
 }

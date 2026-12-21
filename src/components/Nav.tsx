@@ -1,6 +1,7 @@
 import { logout, setViewYear } from "@/app/actions";
 import { CurrentPageName, NavLinks, type NavGroup } from "./NavLinks";
 import { Icon } from "./Icon";
+import { MobileMenu } from "./MobileMenu";
 
 export const NAV: NavGroup[] = [
   { items: [{ href: "/", label: "Dashboard", icon: "dashboard" }] },
@@ -65,16 +66,19 @@ export function Nav({ year, userName }: { year: number; userName: string }) {
     <>
       {/* Phone and tablet */}
       <header className="no-print sticky top-0 z-20 bg-leaf-700 text-white shadow-md lg:hidden">
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-            <Brand small />
-            <span className="flex items-center gap-3">
-              <CurrentPageName groups={NAV} />
-              <span className="rounded-lg border border-white/15 p-1.5 group-open:bg-white/10" aria-label="Menu">
-                <Icon name="menu" className="h-5 w-5" />
+        <MobileMenu
+          summary={
+            <>
+              <Brand small />
+              <span className="flex items-center gap-3">
+                <CurrentPageName groups={NAV} />
+                <span className="rounded-lg border border-white/15 p-1.5 group-open:bg-white/10" aria-label="Menu">
+                  <Icon name="menu" className="h-5 w-5" />
+                </span>
               </span>
-            </span>
-          </summary>
+            </>
+          }
+        >
           <div className="px-3 pb-3">
             <NavLinks groups={NAV} compact />
           </div>
@@ -84,7 +88,7 @@ export function Nav({ year, userName }: { year: number; userName: string }) {
               <button className="text-sm text-leaf-200 underline underline-offset-2">Sign out</button>
             </form>
           </div>
-        </details>
+        </MobileMenu>
       </header>
       {/* Computer */}
       <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-leaf-700 text-white lg:flex">
