@@ -1,6 +1,6 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import { eq } from "drizzle-orm";
+import { and, asc, eq, lt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSettings } from "./reports";
 import { getSaleLines, lineTotal } from "./records";
@@ -11,13 +11,29 @@ export async function loadInvoice(id: number) {
   const [sale] = await db.select().from(schema.sales).where(eq(schema.sales.id, id));
   if (!sale) return null;
   const [customer] = sale.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, sale.customerId)) : [];
-  const [lines, settings] = await Promise.all([getSaleLines(id), getSettings()]);
-  return { sale, customer: customer ?? null, lines, settings };
+  const [lines, settings, credits] = await Promise.all([
+    getSaleLines(id),
+    getSettings(),
+    // Credits from earlier orders that Jonathan took off this invoice.
+    db
+      .select({ id: schema.sales.id, date: schema.sales.date, invoiceNo: schema.sales.invoiceNo, description: schema.sales.description, amount: schema.sales.amount, salesTax: schema.sales.salesTax })
+      .from(schema.sales)
+      .where(and(eq(schema.sales.creditOnSaleId, id), lt(schema.sales.amount, 0)))
+      .orderBy(asc(schema.sales.date), asc(schema.sales.id)),
+  ]);
+  return { sale, customer: customer ?? null, lines, settings, credits };
 }
 
 export type Invoice = NonNullable<Awaited<ReturnType<typeof loadInvoice>>>;
 
 export const isCreditSale = (s: { amount: number }) => s.amount < 0;
+
+/** Total of the credits taken off an invoice, as a positive number. */
+export const creditsTotal = (inv: { credits: { amount: number; salesTax: number | null }[] }) =>
+  Math.round(inv.credits.reduce((a, c) => a + Math.abs(c.amount) + Math.abs(c.salesTax ?? 0), 0) * 100) / 100;
+
+/** What the customer pays on this invoice after credits (never below zero). */
+export const amountDue = (inv: Invoice) => Math.max(0, Math.abs(inv.sale.amount) + Math.abs(inv.sale.salesTax ?? 0) - creditsTotal(inv));
 
 export function invoiceTitle(inv: Invoice) {
   const kind = isCreditSale(inv.sale) ? "Credit" : "Invoice";
@@ -163,7 +179,15 @@ export async function buildInvoicePdf(inv: Invoice) {
   const sub = Math.abs(sale.amount);
   const totals: [string, string, boolean][] = [];
   if (tax) totals.push(["Subtotal", money(sub), false], ["Sales tax", money(tax), false]);
-  totals.push([credit ? "Credit total" : "Total", money(sub + tax), true]);
+  const less = credit ? 0 : creditsTotal(inv);
+  if (less) {
+    totals.push(["Order total", money(sub + tax), false]);
+    for (const c of inv.credits) {
+      totals.push([`Less credit${c.invoiceNo ? ` #${c.invoiceNo}` : ""} (${fmtDate(c.date)})`, `-${money(Math.abs(c.amount) + Math.abs(c.salesTax ?? 0))}`, false]);
+    }
+  }
+  const due = credit ? sub + tax : amountDue(inv);
+  totals.push([credit ? "Credit total" : less ? "Amount due" : "Total", money(due), true]);
   y -= 4;
   for (const [k, v, b] of totals) {
     text(k, cols.price, y, { f: b ? bold : font, size: b ? 12 : 10, right: true });
@@ -176,8 +200,13 @@ export async function buildInvoicePdf(inv: Invoice) {
       ? `PAID ${fmtDate(sale.datePaid)}${sale.payMethod ? ` (${sale.payMethod})` : ""}. Thank you!`
       : sale.dueDate && sale.dueDate < todayISO()
         ? `PAST DUE since ${fmtDate(sale.dueDate)}`
-        : `Amount due${sale.dueDate ? ` by ${fmtDate(sale.dueDate)}` : ""}: ${money(sub + tax)}`;
+        : `Amount due${sale.dueDate ? ` by ${fmtDate(sale.dueDate)}` : ""}: ${money(due)}`;
     text(status, cols.total, y, { f: bold, color: sale.datePaid ? GREEN : rgb(0.6, 0.25, 0.15), right: true });
+    y -= 24;
+  }
+
+  if (credit) {
+    text("This credit comes off your next order.", cols.total, y, { f: bold, color: GREEN, right: true });
     y -= 24;
   }
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ENTITIES, type EntityKey, type Field } from "./entities";
 import { saveUpload, deleteStoredFile } from "./files";
@@ -194,6 +194,13 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     const [row] = await db.insert(t).values(values).returning({ id: t.id });
     savedId = row.id as number;
   }
+  if (key === "sales" && !id && !isCredit && values.customerId) {
+    // Jonathan credits a chef on their next order: open credits for this customer come off this new invoice.
+    await db
+      .update(schema.sales)
+      .set({ creditOnSaleId: savedId, updatedAt: new Date() })
+      .where(and(eq(schema.sales.customerId, values.customerId as number), lt(schema.sales.amount, 0), isNull(schema.sales.creditOnSaleId), ne(schema.sales.id, savedId)));
+  }
   if (key === "sales") {
     await db.delete(schema.saleItems).where(eq(schema.saleItems.saleId, savedId));
     if (lines.length) {
@@ -211,6 +218,8 @@ export async function deleteRecord(key: EntityKey, id: number) {
   const existing = await getRecord(key, id);
   if (!existing) return;
   await db.delete(t).where(eq(t.id, id));
+  // Credits that were taken off a deleted invoice go back to waiting for the next order.
+  if (key === "sales") await db.update(schema.sales).set({ creditOnSaleId: null }).where(eq(schema.sales.creditOnSaleId, id));
   for (const f of def.fields.filter((x) => x.type === "file")) {
     await deleteStoredFile(existing[f.name] as number | null);
   }

@@ -3,6 +3,8 @@ import "server-only";
 /**
  * Sends email through Resend (resend.com) when RESEND_API_KEY and EMAIL_FROM are set.
  * EMAIL_FROM must be on a domain verified in Resend, for example "Abundant Harvest <books@yourfarm.com>".
+ * Without a domain, "Abundant Harvest <onboarding@resend.dev>" works, but only delivers to the email that owns
+ * the Resend account, so create that account with the business Gmail (see README).
  * Without them, the app keeps working: emails are drafted on the phone instead.
  */
 export function emailConfigured() {

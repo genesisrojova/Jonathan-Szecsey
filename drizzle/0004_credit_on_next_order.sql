@@ -1,0 +1,1 @@
+ALTER TABLE "sales" ADD COLUMN "credit_on_sale_id" integer;
