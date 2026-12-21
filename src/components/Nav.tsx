@@ -35,9 +35,7 @@ export const NAV: NavGroup[] = [
 
 function Brand({ small }: { small?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icon.svg" alt="" className={small ? "h-8 w-8" : "h-9 w-9"} />
+    <div className="flex items-center">
       <div className="leading-tight">
         <div className={`font-serif font-semibold text-white ${small ? "text-base" : "text-[17px]"}`}>Abundant Harvest</div>
         {!small && <div className="text-[11px] tracking-wide text-leaf-300">Farm books &amp; taxes</div>}
