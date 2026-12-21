@@ -1,74 +1,94 @@
 @import "tailwindcss";
 
+/* Abundant Harvest: Jonathan's colors. Greens and soil brown, sky blue for links and focus,
+   marigold for "needs attention", terracotta for problems, on a warm cream page. */
 @theme {
-  --color-leaf-50: #f2f8f1;
-  --color-leaf-100: #e0eedd;
-  --color-leaf-200: #c1ddbb;
-  --color-leaf-600: #3F8F3A;
-  --color-leaf-700: #1F5E3B;
-  --color-leaf-800: #184A2F;
-  --color-leaf-900: #123722;
-  --color-soil-50: #F5F1E8;
-  --color-soil-100: #ECE3D3;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
 
-  /* Jonathan's palette: garden green #3F8F3A, evergreen #1F5E3B, dark soil #5A3A22,
-     sky #3A8FD1, off-white #F5F1E8, text #1E2A1F, marigold #E0A526, terracotta #B5562E. */
-  --color-stone-50: #f8f4ee;
-  --color-stone-100: #efe7dc;
-  --color-stone-200: #e2d5c4;
-  --color-stone-300: #cdb9a0;
-  --color-stone-500: #8a6f55;
-  --color-stone-600: #6f5642;
-  --color-stone-700: #5A3A22;
-  --color-stone-800: #45342a;
-  --color-stone-900: #1E2A1F;
-  --color-sky-50: #eef7fd;
-  --color-sky-100: #d7edfa;
-  --color-sky-200: #b3dcf5;
-  --color-sky-300: #8CC0EA;
-  --color-sky-600: #3A8FD1;
-  --color-sky-700: #2B6FA6;
-  --color-marigold-100: #F8EBC6;
-  --color-marigold-500: #E0A526;
-  --color-marigold-800: #7A5608;
-  --color-terra-100: #F3DDD2;
-  --color-terra-600: #B5562E;
-  --color-terra-800: #7E3519;
+  /* Greens: #3F8F3A leaf, #1F5E3B forest, #1E2A1F near-black */
+  --color-leaf-50: #eef6ed;
+  --color-leaf-100: #dcecda;
+  --color-leaf-200: #bcdab8;
+  --color-leaf-300: #8fc28a;
+  --color-leaf-600: #3f8f3a;
+  --color-leaf-700: #1f5e3b;
+  --color-leaf-800: #184b2f;
+  --color-leaf-900: #1e2a1f;
+
+  /* Cream page and soil brown #5A3A22 */
+  --color-soil-50: #f5f1e8;
+  --color-soil-100: #ede6d7;
+  --color-soil-200: #ded3bd;
+  --color-soil-600: #7a5636;
+  --color-soil-700: #5a3a22;
+
+  /* Warm text greys that lean brown */
+  --color-stone-300: #cdc1ab;
+  --color-stone-400: #a99a82;
+  --color-stone-500: #7c6a56;
+  --color-stone-600: #665441;
+  --color-stone-700: #5a3a22;
+  --color-stone-800: #2a2f26;
+  --color-stone-900: #1e2a1f;
+
+  /* Sky blue #3A8FD1 */
+  --color-sky-50: #edf5fc;
+  --color-sky-100: #d6e9f7;
+  --color-sky-200: #aed2ef;
+  --color-sky-600: #3a8fd1;
+  --color-sky-700: #2a6fa6;
+
+  /* Terracotta #B5562E */
+  --color-clay-50: #fbefe9;
+  --color-clay-100: #f4d8cc;
+  --color-clay-600: #b5562e;
+  --color-clay-700: #8e3f21;
+
+  /* Marigold #E0A526 */
+  --color-wheat-50: #fdf5e6;
+  --color-wheat-100: #f8e2b8;
+  --color-wheat-500: #e0a526;
+  --color-wheat-700: #7a5608;
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-soil-50 text-stone-900 antialiased; }
+body { @apply bg-soil-50 font-sans text-stone-800 antialiased; }
+h1, h2, h3 { @apply text-leaf-900; }
+h1 { @apply font-serif tracking-tight; }
 
 .input {
-  @apply block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base shadow-sm
-         focus:border-sky-600 focus:ring-2 focus:ring-sky-200 focus:outline-none;
+  @apply block w-full rounded-lg border border-soil-200 bg-white px-3 py-2.5 text-base text-stone-900 shadow-xs
+         placeholder:text-stone-400 focus:border-sky-600 focus:ring-3 focus:ring-sky-100 focus:outline-none;
 }
-.label { @apply mb-1 block text-sm font-medium text-stone-700; }
-.hint { @apply mt-1 text-xs text-stone-500; }
+.label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
+.hint { @apply mt-1 text-xs leading-relaxed text-stone-500; }
 .btn {
-  @apply inline-flex items-center justify-center gap-1 rounded-lg bg-leaf-700 px-4 py-2.5 text-sm font-semibold text-white
-         shadow-sm hover:bg-leaf-800 focus:ring-2 focus:ring-sky-300 focus:outline-none disabled:opacity-60;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-leaf-700 px-4 py-2.5 text-sm font-semibold text-white
+         shadow-sm transition-colors hover:bg-leaf-800 focus:ring-3 focus:ring-sky-200 focus:outline-none disabled:opacity-60;
 }
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-1 rounded-lg border border-sky-300 bg-white px-4 py-2.5 text-sm font-semibold
-         text-sky-700 shadow-sm hover:bg-sky-50 focus:ring-2 focus:ring-sky-200 focus:outline-none;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-soil-200 bg-white px-4 py-2.5 text-sm font-semibold
+         text-leaf-800 shadow-xs transition-colors hover:border-leaf-200 hover:bg-leaf-50 focus:ring-3 focus:ring-sky-200 focus:outline-none;
 }
 .btn-small { @apply rounded-md px-2.5 py-1.5 text-xs; }
 .btn-danger {
-  @apply inline-flex items-center justify-center rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800;
+  @apply inline-flex items-center justify-center rounded-lg bg-clay-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-clay-600;
 }
-.card { @apply rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5; }
+.card { @apply rounded-2xl border border-soil-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(30,42,31,0.05)] sm:p-5; }
 .table { @apply w-full border-collapse text-sm; }
-.table th { @apply border-b border-stone-200 bg-sky-50 px-3 py-2 text-left text-xs font-semibold tracking-wide text-stone-600 uppercase; }
-.table td { @apply border-b border-stone-100 px-3 py-2 align-top; }
+.table th { @apply border-b border-soil-200 bg-sky-50 px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider text-stone-600 uppercase; }
+.table td { @apply border-b border-soil-100 px-3 py-2.5 align-top; }
+.table tbody tr:hover td { @apply bg-soil-50/60; }
 .table tr:last-child td { @apply border-b-0; }
 .num { @apply text-right tabular-nums whitespace-nowrap; }
-.pill { @apply inline-block rounded-full px-2 py-0.5 text-xs font-semibold; }
-.pill-red { @apply bg-terra-100 text-terra-800; }
-.pill-amber { @apply bg-marigold-100 text-marigold-800; }
-.pill-green { @apply bg-leaf-100 text-leaf-800; }
-.pill-grey { @apply bg-stone-100 text-stone-700; }
-.link { @apply font-medium text-leaf-700 underline-offset-2 hover:underline; }
+.pill { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset; }
+.pill-red { @apply bg-clay-50 text-clay-700 ring-clay-100; }
+.pill-amber { @apply bg-wheat-50 text-wheat-700 ring-wheat-100; }
+.pill-green { @apply bg-leaf-50 text-leaf-700 ring-leaf-100; }
+.pill-grey { @apply bg-soil-50 text-stone-600 ring-soil-200; }
+.link { @apply font-medium text-sky-700 underline decoration-sky-200 underline-offset-2 hover:decoration-sky-600; }
+.eyebrow { @apply text-xs font-semibold tracking-wider text-soil-700 uppercase; }
 
 @media print {
   .no-print { display: none !important; }

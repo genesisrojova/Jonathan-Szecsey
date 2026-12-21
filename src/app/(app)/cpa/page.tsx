@@ -68,11 +68,11 @@ export default async function CpaPage() {
             { url: `/export/receipts?year=${year}`, fileName: `Abundant-Harvest-Receipts-${year}.zip`, type: "application/zip" },
           ]}
         />
-        {problems.length > 0 ? <p className="mt-2 text-xs text-amber-800">Fix the items below before sending.</p> : null}
+        {problems.length > 0 ? <p className="mt-2 text-xs text-wheat-700">Fix the items below before sending.</p> : null}
       </section>
 
       {problems.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-xl border border-wheat-100 bg-wheat-50 p-4 text-sm text-wheat-700">
           <div className="font-semibold">Fix before sending</div>
           <ul className="mt-1 list-disc pl-5">{problems.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
@@ -89,11 +89,11 @@ export default async function CpaPage() {
           <tbody>
             <tr><td colSpan={3} className="bg-leaf-50 font-semibold">Income</td></tr>
             {p.incomeLines.map((l) => <tr key={l.name}><td>{l.line}</td><td>{l.name}</td><td className="num">{money(l.total)}</td></tr>)}
-            {p.uncatIn ? <tr className="bg-amber-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatIn)}</td></tr> : null}
+            {p.uncatIn ? <tr className="bg-wheat-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatIn)}</td></tr> : null}
             <tr className="font-semibold"><td colSpan={2}>Total income</td><td className="num">{money(p.totalIncome)}</td></tr>
             <tr><td colSpan={3} className="bg-leaf-50 font-semibold">Expenses</td></tr>
             {p.expenseLines.map((l) => <tr key={l.name}><td>{l.line}</td><td>{l.name}</td><td className="num">{money(l.total)}</td></tr>)}
-            {p.uncatOut ? <tr className="bg-amber-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatOut)}</td></tr> : null}
+            {p.uncatOut ? <tr className="bg-wheat-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatOut)}</td></tr> : null}
             <tr className="font-semibold"><td colSpan={2}>Total expenses</td><td className="num">{money(p.totalExpenses)}</td></tr>
             <tr className="font-bold"><td colSpan={2}>Net farm profit (before depreciation)</td><td className="num">{money(p.netProfit)}</td></tr>
           </tbody>

@@ -20,7 +20,7 @@ export default async function LaborPage() {
           actions={
             <>
               <AddButton href="/new/labor" label="Add payment" />
-              <Link href="/new/workers" className="btn-secondary">+ Add worker</Link>
+              <Link href="/new/workers" className="btn-secondary">Add worker</Link>
             </>
           }
         />

@@ -21,7 +21,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
         <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
         <Stat label="Deduction" value={money(deduction)} />
       </div>
-      <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      <p className="mb-4 rounded-lg bg-wheat-50 px-3 py-2 text-sm text-wheat-700">
         Use either this mileage log or actual truck costs (fuel, repairs), not both. The CPA picks. IRS rates are set in <Link href="/settings" className="link">Settings</Link>; the 2027 rate is a placeholder until the IRS publishes it.
         {noRate ? " Some trips are before the first rate in Settings, so they have no deduction yet." : ""}
       </p>

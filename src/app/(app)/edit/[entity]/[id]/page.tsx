@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
-import { getRecord, refOptions } from "@/lib/records";
+import { getRecord, getSaleLines, refOptions } from "@/lib/records";
 import { RecordForm } from "@/components/RecordForm";
 import { DeleteButton, PageHeader } from "@/components/ui";
+import { InvoiceCard } from "@/components/InvoiceCard";
 import { todayISO } from "@/lib/format";
-import { PriceHelper } from "@/components/PriceHelper";
+import { PriceHelper, priceOptions } from "@/components/PriceHelper";
 
 export default async function EditPage({ params }: { params: Promise<{ entity: string; id: string }> }) {
   const { entity, id } = await params;
@@ -12,14 +13,22 @@ export default async function EditPage({ params }: { params: Promise<{ entity: s
   const n = Number(id);
   if (!Number.isInteger(n)) notFound();
   const def = ENTITIES[entity];
-  const [record, refs] = await Promise.all([getRecord(entity, n), refOptions()]);
+  const sales = entity === "sales";
+  const [record, refs, priceList, saved] = await Promise.all([
+    getRecord(entity, n),
+    refOptions(),
+    sales ? priceOptions() : undefined,
+    sales ? getSaleLines(n) : [],
+  ]);
   if (!record) notFound();
+  const lines = saved.map((l) => ({ priceId: l.priceId, item: l.item, unit: l.unit ?? "", qty: String(+l.qty.toFixed(2)), unitPrice: l.unitPrice.toFixed(2) }));
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title={`Edit ${def.singular}`} />
       <div className="card">
-        <RecordForm entity={entity} record={record} refs={refs} today={todayISO()} />
+        <RecordForm entity={entity} record={record} refs={refs} today={todayISO()} priceList={priceList} lines={lines} />
       </div>
+      {sales ? <InvoiceCard id={n} /> : null}
       <DeleteButton entity={entity} id={n} what={def.singular} />
       {entity === "sales" ? <PriceHelper /> : null}
     </div>

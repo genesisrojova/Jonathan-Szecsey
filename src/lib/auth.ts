@@ -29,6 +29,13 @@ export async function createSession(userId: number) {
   });
 }
 
+/** Signs out every other device for this user, then signs this device back in. */
+export async function restartSessions(userId: number) {
+  const now = new Date(Math.floor(Date.now() / 1000) * 1000); // whole seconds, like the token's issue time
+  await db.update(schema.users).set({ sessionsValidAfter: now }).where(eq(schema.users.id, userId));
+  await createSession(userId);
+}
+
 export async function destroySession() {
   (await cookies()).delete(SESSION_COOKIE);
 }
@@ -40,10 +47,13 @@ export async function currentUser() {
     const { payload } = await jwtVerify(token, secretKey());
     const uid = Number(payload.uid);
     const [user] = await db
-      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name })
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, validAfter: schema.users.sessionsValidAfter })
       .from(schema.users)
       .where(eq(schema.users.id, uid));
-    return user ?? null;
+    if (!user) return null;
+    // A password change or reset signs out every older session.
+    if (user.validAfter && (payload.iat ?? 0) * 1000 < user.validAfter.getTime()) return null;
+    return { id: user.id, email: user.email, name: user.name };
   } catch {
     return null;
   }

@@ -100,7 +100,7 @@ export function EmailFiles({
       {status === "ready" ? (
         <p className="hint">Files ready. Tap again, pick Mail or Gmail{to ? `, and send to ${to}` : ""}.</p>
       ) : note ? (
-        <p className={`hint ${status === "error" ? "text-red-700" : ""}`}>{note}</p>
+        <p className={`hint ${status === "error" ? "text-clay-700" : ""}`}>{note}</p>
       ) : to ? (
         <p className="hint">Goes to {to}</p>
       ) : null}

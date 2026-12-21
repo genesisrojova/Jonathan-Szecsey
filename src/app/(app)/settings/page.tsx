@@ -1,6 +1,10 @@
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { addMileageRate, addUser, changePassword, deleteMileageRate, removeUser, saveSettings } from "@/app/actions";
+import { addMileageRate, addUser, changePassword, deleteMileageRate, removeUser, saveSettings, sendLastMonthNow } from "@/app/actions";
+import { eq } from "drizzle-orm";
+import { RecoveryCode } from "@/components/RecoveryCode";
+import { emailConfigured } from "@/lib/mailer";
+import { lastMonth, summaryRecipients } from "@/lib/monthly";
 import { ActionForm } from "@/components/ActionForm";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -37,8 +41,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ recovered?: string }> }) {
   const me = await requireUser();
+  const { recovered } = await searchParams;
+  const mail = emailConfigured();
+  const [myRow] = await db.select({ code: schema.users.recoveryCodeHash }).from(schema.users).where(eq(schema.users.id, me.id));
   const [s, rates, users] = await Promise.all([
     getSettings(),
     getMileageRates(),
@@ -47,6 +54,11 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-8">
       <PageHeader title="Business info & settings" intro="Fill this in once and update it if anything changes. The rates below are placeholders for the CPA to confirm." />
+      {recovered ? (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+          Your new password is saved. Your recovery code was used up, so make a new one under My recovery code below.
+        </p>
+      ) : null}
 
       <div className="card">
         <ActionForm action={saveSettings} submit="Save business info" className="space-y-8">
@@ -75,6 +87,24 @@ export default async function SettingsPage() {
             <F name="cpaEmail" label="CPA email" value={s.cpaEmail} />
             <F name="pastPenalties" label="Penalties paid last time (if known)" value={s.pastPenalties} hint="The baseline the new system should beat" />
             <F name="bookkeeperEmail" label="Email for monthly summaries (optional)" value={s.bookkeeperEmail} type="email" hint="A bookkeeper, the CPA, or your own email. The dashboard's Email button fills it in." />
+            <div className="sm:col-span-2">
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="monthlyEmailAuto" defaultChecked={s.monthlyEmailAuto} className="mt-1" disabled={!mail} />
+                <span>
+                  <strong>Send the monthly summary automatically</strong> on the 2nd of each month, with the Excel summary and receipts attached.
+                  It goes to the email above and to the business email, so you keep a copy.
+                </span>
+              </label>
+              <p className="hint">
+                {mail
+                  ? s.monthlyEmailLastSent
+                    ? `Last sent for ${s.monthlyEmailLastSent}.`
+                    : "Not sent yet."
+                  : "Automatic email isn't set up on the server yet, so this is off. The dashboard's Email button still works."}
+              </p>
+              {/* Keep the saved setting when the box is disabled (disabled boxes aren't sent). */}
+              {!mail && s.monthlyEmailAuto ? <input type="hidden" name="monthlyEmailAuto" value="on" /> : null}
+            </div>
           </Section>
           <Section title="Rates the app uses">
             <F name="taxYear" label="Tax year" value={s.taxYear} type="number" />
@@ -86,6 +116,17 @@ export default async function SettingsPage() {
         </ActionForm>
       </div>
 
+      {mail ? (
+        <section className="card space-y-3">
+          <h2 className="text-lg font-semibold">Send a monthly summary now</h2>
+          <p className="text-sm text-stone-600">
+            Emails the {(() => { const l = lastMonth(); return `${l.year}-${String(l.month).padStart(2, "0")}`; })()} summary and receipts right away
+            {summaryRecipients(s).length ? ` to ${summaryRecipients(s).join(", ")}` : ". Add an email above first"}.
+          </p>
+          <ActionForm action={sendLastMonthNow} submit="Send last month now" className="space-y-3"><span /></ActionForm>
+        </section>
+      ) : null}
+
       <section className="card space-y-4">
         <h2 className="text-lg font-semibold">IRS mileage rates</h2>
         <p className="text-sm text-stone-600">Each trip uses the latest rate that started on or before its date. Add the 2027 rate when the IRS publishes it.</p>
@@ -93,7 +134,7 @@ export default async function SettingsPage() {
           {rates.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>From <strong>{fmtDate(r.startsOn)}</strong>: ${r.ratePerMile} per mile <span className="text-stone-500">{r.source}</span></span>
-              <form action={deleteMileageRate}><input type="hidden" name="id" value={r.id} /><button className="text-xs text-red-700 underline">Remove</button></form>
+              <form action={deleteMileageRate}><input type="hidden" name="id" value={r.id} /><button className="text-xs text-clay-700 underline">Remove</button></form>
             </li>
           ))}
         </ul>
@@ -112,7 +153,7 @@ export default async function SettingsPage() {
               <span>{u.name} <span className="text-stone-500">{u.email}</span>{u.id === me.id ? " (you)" : ""}</span>
               {u.id !== me.id ? (
                 <details>
-                  <summary className="cursor-pointer text-xs text-red-700 underline">Remove</summary>
+                  <summary className="cursor-pointer text-xs text-clay-700 underline">Remove</summary>
                   <form action={removeUser} className="mt-1"><input type="hidden" name="id" value={u.id} /><button className="btn-danger btn-small">Yes, remove</button></form>
                 </details>
               ) : null}
@@ -127,6 +168,10 @@ export default async function SettingsPage() {
             <div><label className="label" htmlFor="u-pw">Password (10+)</label><input id="u-pw" name="password" type="password" minLength={10} autoComplete="new-password" className="input" required /></div>
           </ActionForm>
         </details>
+        <div className="rounded-lg border border-stone-200 p-3">
+          <h3 className="mb-1 text-sm font-semibold">My recovery code</h3>
+          <RecoveryCode hasCode={!!myRow?.code} />
+        </div>
         <details>
           <summary className="cursor-pointer text-sm font-semibold text-leaf-700">Change my password</summary>
           <ActionForm action={changePassword} submit="Change password" className="mt-3 grid gap-3 sm:grid-cols-3 sm:items-end">

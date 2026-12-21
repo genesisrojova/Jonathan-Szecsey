@@ -27,7 +27,7 @@ export default async function DeadlinesPage() {
             key: r.id,
             tone: urgent ? "red" : undefined,
             cells: [
-              r.dueDate ? <span className={urgent ? "font-semibold text-red-700" : ""}>{fmtDate(r.dueDate)}{r.dueDate < today && open ? " (late)" : ""}</span> : "Recurring",
+              r.dueDate ? <span className={urgent ? "font-semibold text-clay-700" : ""}>{fmtDate(r.dueDate)}{r.dueDate < today && open ? " (late)" : ""}</span> : "Recurring",
               r.what,
               r.who ?? "",
               r.applies ?? "",

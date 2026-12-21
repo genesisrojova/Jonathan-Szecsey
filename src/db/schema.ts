@@ -30,6 +30,20 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  /** bcrypt hash of a one-time recovery code, used on "Forgot password" when email isn't set up. */
+  recoveryCodeHash: text("recovery_code_hash"),
+  /** Sessions signed before this time are no longer accepted (set when the password changes). */
+  sessionsValidAfter: timestamp("sessions_valid_after", { withTimezone: true }),
+  ...stamps,
+});
+
+/** "Forgot password" links. Only a hash of the token is stored. */
+export const passwordResets = pgTable("password_resets", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
   ...stamps,
 });
 
@@ -57,6 +71,9 @@ export const businessInfo = pgTable("business_info", {
   cpaContactOk: text("cpa_contact_ok"),
   pastPenalties: text("past_penalties"),
   bookkeeperEmail: text("bookkeeper_email"),
+  monthlyEmailAuto: boolean("monthly_email_auto").default(false).notNull(),
+  /** "YYYY-MM" of the last month the automatic summary was sent for. */
+  monthlyEmailLastSent: text("monthly_email_last_sent"),
   taxYear: integer("tax_year").default(2027).notNull(),
   threshold1099: money("threshold_1099").default(2000).notNull(),
   seTaxRate: numeric("se_tax_rate", { precision: 6, scale: 5, mode: "number" }).default(0.153).notNull(),
@@ -96,6 +113,13 @@ export const customers = pgTable("customers", {
   st5OnFile: text("st5_on_file"),
   st5Date: date("st5_date"),
   st5FileId: integer("st5_file_id").references(() => files.id, { onDelete: "set null" }),
+  // New-buyer checklist
+  billingEmail: text("billing_email"),
+  deliveryDay: text("delivery_day"),
+  dropOff: text("drop_off"),
+  vendorFormDone: text("vendor_form_done"),
+  w9Sent: text("w9_sent"),
+  insuranceCert: text("insurance_cert"),
   notes: text("notes"),
   ...stamps,
 });
@@ -115,6 +139,8 @@ export const sales = pgTable("sales", {
   id: serial("id").primaryKey(),
   date: date("date").notNull(),
   invoiceNo: text("invoice_no"),
+  /** When payment is due. Filled from the customer's payment terms if left empty. */
+  dueDate: date("due_date"),
   customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
   description: text("description"),
   category: text("category"),
@@ -125,6 +151,20 @@ export const sales = pgTable("sales", {
   datePaid: date("date_paid"),
   fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),
   notes: text("notes"),
+  ...stamps,
+});
+
+/** Item lines on a sale (or a credit). The sale's amount is the sum of its lines. */
+export const saleItems = pgTable("sale_items", {
+  id: serial("id").primaryKey(),
+  saleId: integer("sale_id").references(() => sales.id, { onDelete: "cascade" }).notNull(),
+  priceId: integer("price_id").references(() => prices.id, { onDelete: "set null" }),
+  item: text("item").notNull(),
+  unit: text("unit"),
+  qty: numeric("qty", { precision: 10, scale: 2, mode: "number" }).notNull(),
+  unitPrice: money("unit_price").notNull(),
+  lineTotal: money("line_total").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
   ...stamps,
 });
 

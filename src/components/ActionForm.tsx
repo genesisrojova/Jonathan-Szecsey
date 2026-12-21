@@ -20,7 +20,7 @@ export function ActionForm({
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn" disabled={pending}>{pending ? "Saving…" : submit}</button>
-        {state?.error ? <span className="text-sm text-red-700" role="alert">{state.error}</span> : null}
+        {state?.error ? <span className="text-sm text-clay-700" role="alert">{state.error}</span> : null}
         {state?.ok ? <span className="text-sm text-leaf-700" role="status">{state.ok}</span> : null}
       </div>
     </form>

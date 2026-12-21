@@ -82,7 +82,7 @@ export async function buildCpaWorkbook(d: YearData, fileNames: Map<number, strin
     ],
     [...d.sales].reverse().map((r) => ({
       date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category,
-      tax: r.taxable, amt: r.amount, st: r.salesTax, pm: r.payMethod, paid: r.datePaid ?? "UNPAID", file: r.fileId ? fileNames.get(r.fileId) : "", notes: r.notes,
+      tax: r.taxable, amt: r.amount, st: r.salesTax, pm: r.payMethod, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID"), file: r.fileId ? fileNames.get(r.fileId) : "", notes: r.notes,
     })),
   );
   sheet(
@@ -197,7 +197,7 @@ export async function buildMonthWorkbook(d: YearData, month: number, fileNames: 
   add(["CHECKS", ""], { bold: true, fill: true });
   const sales = d.sales.filter((s) => inMonth(s.date));
   const expenses = d.expenses.filter((e) => inMonth(e.date));
-  add(["Unpaid invoices from this month", sales.filter((s) => !s.datePaid).length]);
+  add(["Unpaid invoices from this month", sales.filter((s) => !s.datePaid && s.amount > 0).length]);
   add(["Expenses missing a receipt", expenses.filter((e) => !e.fileId).length]);
   add(["Expenses paid from personal accounts ($)", expenses.filter((e) => e.paidWith?.startsWith("Personal")).reduce((a, e) => a + e.amount, 0)], { money: true });
 
@@ -208,7 +208,7 @@ export async function buildMonthWorkbook(d: YearData, month: number, fileNames: 
       { header: "What was sold", key: "desc", width: 34 }, { header: "Category", key: "cat", width: 20 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
       { header: "Date paid", key: "paid", width: 12 },
     ],
-    [...sales].reverse().map((r) => ({ date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category, amt: r.amount, paid: r.datePaid ?? "UNPAID" })),
+    [...sales].reverse().map((r) => ({ date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category, amt: r.amount, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID") })),
   );
   sheet(
     wb, "Expenses",

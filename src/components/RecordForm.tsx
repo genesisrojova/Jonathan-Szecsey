@@ -5,6 +5,7 @@ import Link from "next/link";
 import { saveEntity, type FormState } from "@/app/actions";
 import { ENTITIES, type EntityKey } from "@/lib/entities";
 import { FileInput } from "./FileInput";
+import { SaleLines, type PriceOption, type LineDraft } from "./SaleLines";
 
 type Option = { id: number; name: string };
 
@@ -22,16 +23,26 @@ export function RecordForm({
   refs,
   today,
   back,
+  defaults,
+  priceList,
+  lines,
 }: {
   entity: EntityKey;
   record?: Record<string, unknown> | null;
   refs: { customers: Option[]; workers: Option[] };
   today: string;
   back?: string;
+  /** Starting values for a new entry, such as the next invoice number. */
+  defaults?: Record<string, string>;
+  /** Sales only: the price list and the sale's saved item lines. */
+  priceList?: PriceOption[];
+  lines?: LineDraft[];
 }) {
   const def = ENTITIES[entity];
   const [state, action, pending] = useActionState<FormState, FormData>(saveEntity, undefined);
   const id = record?.id as number | undefined;
+  const kindField = def.fields.find((f) => f.name === "kind" && f.virtual);
+  const isCredit = !!kindField && typeof record?.amount === "number" && (record.amount as number) < 0;
 
   return (
     <form
@@ -49,8 +60,10 @@ export function RecordForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {def.fields.map((f) => {
-          const raw = record?.[f.name];
-          const value = raw == null ? (record ? "" : f.defaultToday ? today : (f.defaultValue ?? "")) : String(raw);
+          let raw = record?.[f.name];
+          if (f.virtual && f.name === "kind") raw = record ? (isCredit ? f.options![1] : f.options![0]) : undefined;
+          if (kindField && (f.name === "amount" || f.name === "salesTax") && typeof raw === "number") raw = Math.abs(raw);
+          const value = raw == null ? (record ? "" : f.defaultToday ? today : (defaults?.[f.name] ?? f.defaultValue ?? "")) : String(raw);
           const wide = f.type === "textarea" || f.type === "file";
           const common = { id: f.name, name: f.name, required: f.required, defaultValue: value };
           let control: React.ReactNode;
@@ -69,6 +82,8 @@ export function RecordForm({
                 {f.options!.map((o) => (
                   <option key={o} value={o}>{o}</option>
                 ))}
+                {/* Keep an older free-text value (from before this became a list) instead of dropping it. */}
+                {value && !f.options!.includes(value) ? <option value={value}>{value}</option> : null}
               </select>
             );
           } else if (f.type === "ref") {
@@ -95,20 +110,29 @@ export function RecordForm({
               />
             );
           }
-          return (
+          const field = (
             <div key={f.name} className={wide ? "sm:col-span-2" : ""}>
               <label className="label" htmlFor={f.name}>
                 {f.label}
-                {f.required ? <span className="text-red-700"> *</span> : null}
+                {f.required ? <span className="text-clay-700"> *</span> : null}
               </label>
               {control}
               {f.hint ? <p className="hint">{f.hint}</p> : null}
             </div>
           );
+          if (entity === "sales" && f.name === "description" && priceList) {
+            return [
+              <div key="__lines" className="sm:col-span-2">
+                <SaleLines priceList={priceList} initial={lines ?? []} />
+              </div>,
+              field,
+            ];
+          }
+          return field;
         })}
       </div>
 
-      {state?.error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{state.error}</p> : null}
+      {state?.error ? <p className="rounded-lg bg-clay-50 px-3 py-2 text-sm text-clay-700" role="alert">{state.error}</p> : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
         <Link href={back ?? def.listPath} className="btn-secondary w-full sm:w-auto">Cancel</Link>

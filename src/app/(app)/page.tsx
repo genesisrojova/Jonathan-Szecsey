@@ -4,6 +4,7 @@ import { MONTHS } from "@/lib/constants";
 import { checks, getYear, loadYear, monthlySummary, upcomingDeadlines } from "@/lib/reports";
 import { fmtDate, money, pct, todayISO } from "@/lib/format";
 import { MonthlyEmail } from "@/components/MonthlyEmail";
+import { Icon } from "@/components/Icon";
 
 export const metadata = { title: "Dashboard" };
 
@@ -12,9 +13,9 @@ function Row({ label, months, total, bold, tone }: { label: string; months: numb
     <tr className={bold ? "font-semibold" : ""}>
       <td className="sticky left-0 bg-white whitespace-nowrap">{label}</td>
       {months.map((v, i) => (
-        <td key={i} className={`num ${tone && v < 0 ? "text-red-700" : ""}`}>{v ? money(v) : <span className="text-stone-300">-</span>}</td>
+        <td key={i} className={`num ${tone && v < 0 ? "text-clay-700" : ""}`}>{v ? money(v) : <span className="text-stone-300">-</span>}</td>
       ))}
-      <td className={`num bg-stone-50 ${tone && total < 0 ? "text-red-700" : ""}`}>{money(total)}</td>
+      <td className={`num bg-soil-50 ${tone && total < 0 ? "text-clay-700" : ""}`}>{money(total)}</td>
     </tr>
   );
 }
@@ -28,10 +29,12 @@ export default async function Dashboard() {
   const [ty, tm] = todayISO().split("-").map(Number);
   const defaultMonth = year === ty ? Math.max(0, tm - 2) : year < ty ? 11 : 0;
   const todo = [
+    c.overdueCount ? { href: "/sales?show=unpaid", text: `${c.overdueCount} invoices past their due date`, tone: "red" } : null,
     c.unpaidCount ? { href: "/sales?show=unpaid", text: `${c.unpaidCount} unpaid invoices (${money(c.unpaidAmount)})`, tone: "amber" } : null,
     c.missingReceipts ? { href: "/expenses?show=missing", text: `${c.missingReceipts} expenses missing a receipt`, tone: "amber" } : null,
     c.personalPaid ? { href: "/expenses", text: `${money(c.personalPaid)} of farm costs paid from personal accounts (tell the CPA)`, tone: "grey" } : null,
     c.unknownCustomer ? { href: "/sales", text: `${c.unknownCustomer} sales with no customer picked`, tone: "amber" } : null,
+    c.customersNotSetUp ? { href: "/customers", text: `${c.customersNotSetUp} customers with new-buyer setup still to finish`, tone: "grey" } : null,
     c.st5Missing ? { href: "/customers", text: `${c.st5Missing} restaurants missing an ST-5 certificate`, tone: "red" } : null,
     c.workersNo1099Info ? { href: "/labor", text: `${c.workersNo1099Info} workers need a 1099 but have no W-9`, tone: "red" } : null,
   ].filter(Boolean) as { href: string; text: string; tone: string }[];
@@ -43,10 +46,10 @@ export default async function Dashboard() {
         intro="Updates itself from everything you enter. Read it once a month, about 15 minutes."
         actions={
           <>
-            <Link href="/new/sales?back=/" className="btn">+ Sale</Link>
-            <Link href="/new/expenses?back=/" className="btn">+ Expense</Link>
-            <Link href="/new/mileage?back=/" className="btn-secondary">+ Trip</Link>
-            <Link href="/new/labor?back=/" className="btn-secondary">+ Paid help</Link>
+            <Link href="/new/sales?back=/" className="btn"><Icon name="plus" />Sale</Link>
+            <Link href="/new/expenses?back=/" className="btn"><Icon name="plus" />Expense</Link>
+            <Link href="/new/mileage?back=/" className="btn-secondary"><Icon name="plus" />Trip</Link>
+            <Link href="/new/labor?back=/" className="btn-secondary"><Icon name="plus" />Paid help</Link>
           </>
         }
       />
@@ -79,7 +82,7 @@ export default async function Dashboard() {
             <ul className="space-y-1.5 text-sm">
               {deadlines.map((x) => (
                 <li key={x.id} className="flex gap-2">
-                  <span className={`w-24 shrink-0 font-semibold ${x.overdue ? "text-red-700" : ""}`}>{fmtDate(x.dueDate)}{x.overdue ? " late" : ""}</span>
+                  <span className={`w-24 shrink-0 font-semibold ${x.overdue ? "text-clay-700" : ""}`}>{fmtDate(x.dueDate)}{x.overdue ? " late" : ""}</span>
                   <span>{x.what}</span>
                 </li>
               ))}
@@ -90,7 +93,7 @@ export default async function Dashboard() {
       </div>
 
       <section className="card">
-        <h2 className="mb-1 font-semibold">Send by email</h2>
+        <h2 className="mb-1 flex items-center gap-2 font-semibold"><Icon name="mail" className="h-4 w-4 text-sky-600" />Send by email</h2>
         <p className="mb-3 text-sm text-stone-600">
           Send a month&apos;s summary and receipts to your bookkeeper, your CPA, or yourself as a record.
           {d.settings.bookkeeperEmail ? null : <> Add an email for this in <Link href="/settings" className="link">Settings</Link> so it&apos;s filled in for you.</>}
@@ -122,7 +125,7 @@ export default async function Dashboard() {
           <table className="table min-w-[1100px]">
             <thead>
               <tr>
-                <th className="sticky left-0 bg-stone-50"></th>
+                <th className="sticky left-0 bg-soil-50"></th>
                 {MONTHS.map((x) => <th key={x} className="num">{x}</th>)}
                 <th className="num">Year</th>
               </tr>

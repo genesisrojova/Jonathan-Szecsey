@@ -3,6 +3,8 @@ import { and, asc, desc, gte, lte, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db, schema } from "@/db";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PERSONAL_PAID_WITH } from "./constants";
+import { todayISO } from "./format";
+import { findEmail } from "./email";
 
 export async function getSettings() {
   const [row] = await db.select().from(schema.businessInfo).where(eq(schema.businessInfo.id, 1));
@@ -118,7 +120,57 @@ export function monthlySummary(d: YearData) {
 }
 
 export function unpaidSales(d: YearData) {
-  return d.sales.filter((s) => !s.datePaid);
+  return d.sales.filter((s) => !s.datePaid && s.amount > 0);
+}
+
+export type SaleStatus =
+  | { state: "credit" }
+  | { state: "paid"; on: string }
+  | { state: "overdue"; days: number }
+  | { state: "due"; on: string; days: number }
+  | { state: "open"; days: number };
+
+/**
+ * Where a sale stands. With a due date (from the customer's terms), it is overdue the day after.
+ * Without one, it shows how long it has been open, and turns red after 30 days.
+ */
+export function saleStatus(s: { amount: number; date: string; dueDate: string | null; datePaid: string | null }, today = todayISO()): SaleStatus {
+  if (s.amount < 0) return { state: "credit" };
+  if (s.datePaid) return { state: "paid", on: s.datePaid };
+  if (s.dueDate) {
+    if (s.dueDate < today) return { state: "overdue", days: daysBetween(s.dueDate, new Date(today + "T00:00:00")) };
+    return { state: "due", on: s.dueDate, days: daysBetween(today, new Date(s.dueDate + "T00:00:00")) };
+  }
+  const days = daysBetween(s.date, new Date(today + "T00:00:00"));
+  return days > 30 ? { state: "overdue", days: days - 30 } : { state: "open", days };
+}
+
+export type CustomerSetup = { done: number; total: number; missing: string[] };
+
+/** The new-buyer checklist: what's still to do before (or soon after) the first delivery. */
+export function customerSetup(c: {
+  type: string | null;
+  phoneEmail: string | null;
+  billingEmail: string | null;
+  terms: string | null;
+  deliveryDay: string | null;
+  vendorFormDone: string | null;
+  w9Sent: string | null;
+  insuranceCert: string | null;
+  buysToResell: string | null;
+  st5OnFile: string | null;
+}): CustomerSetup {
+  const ok = (v: string | null) => v === "Yes" || v === "Not needed";
+  const items: [string, boolean][] = [
+    ["email for invoices", !!(findEmail(c.billingEmail) || findEmail(c.phoneEmail))],
+    ["payment terms", !!c.terms],
+    ["delivery day", !!c.deliveryDay],
+    ["their vendor form", ok(c.vendorFormDone)],
+    ["your W-9 to them", ok(c.w9Sent)],
+    ["insurance certificate", ok(c.insuranceCert)],
+  ];
+  if (c.type === "Restaurant") items.push(["ST-5 (or buys to resell = No)", c.buysToResell === "No" || c.st5OnFile === "Yes"]);
+  return { done: items.filter(([, v]) => v).length, total: items.length, missing: items.filter(([, v]) => !v).map(([k]) => k) };
 }
 
 export function daysBetween(from: string, to: Date = new Date()) {
@@ -135,6 +187,8 @@ export function checks(d: YearData) {
   return {
     unpaidAmount: r2(unpaid.reduce((a, s) => a + s.amount, 0)),
     unpaidCount: unpaid.length,
+    overdueCount: unpaid.filter((s) => saleStatus(s).state === "overdue").length,
+    customersNotSetUp: d.customers.filter((c) => customerSetup(c).missing.length > 0).length,
     missingReceipts: d.expenses.filter((e) => !e.fileId).length,
     personalPaid: r2(d.expenses.filter((e) => e.paidWith && PERSONAL_PAID_WITH.includes(e.paidWith)).reduce((a, e) => a + e.amount, 0)),
     unknownCustomer: d.sales.filter((s) => !s.customerId).length,
@@ -158,7 +212,7 @@ export function customerTotals(d: YearData) {
     return {
       ...c,
       salesTotal: r2(mine.reduce((a, s) => a + s.amount, 0)),
-      unpaid: r2(mine.filter((s) => !s.datePaid).reduce((a, s) => a + s.amount, 0)),
+      unpaid: r2(mine.filter((s) => !s.datePaid && s.amount > 0).reduce((a, s) => a + s.amount, 0)),
     };
   });
 }
@@ -233,8 +287,8 @@ export function cpaPacket(d: YearData) {
 }
 
 export async function upcomingDeadlines(days = 30) {
-  const today = new Date().toISOString().slice(0, 10);
-  const until = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  const today = todayISO();
+  const until = new Date(new Date(today + "T12:00:00Z").getTime() + days * 86400000).toISOString().slice(0, 10);
   const rows = await db.select().from(schema.deadlines).where(lte(schema.deadlines.dueDate, until)).orderBy(asc(schema.deadlines.dueDate));
   return rows.filter((r) => r.status !== "Done" && r.status !== "Not needed").map((r) => ({ ...r, overdue: !!r.dueDate && r.dueDate < today }));
 }
