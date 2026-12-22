@@ -11,6 +11,7 @@ import { InviteCode } from "@/components/InviteCode";
 import { MileageRates } from "@/components/MileageRates";
 import { RateFields, SettingField } from "@/components/SettingField";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { TwoStep } from "@/components/TwoStep";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getMileageRates, getSettings } from "@/lib/reports";
@@ -27,9 +28,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ recovered?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ recovered?: string; backup?: string }> }) {
   const me = await requireUser();
-  const { recovered } = await searchParams;
+  const { recovered, backup } = await searchParams;
   const mail = emailConfigured();
   const [myRow] = await db.select({ code: schema.users.recoveryCodeHash }).from(schema.users).where(eq(schema.users.id, me.id));
   const [s, rates, users] = await Promise.all([
@@ -43,6 +44,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {recovered ? (
         <p className="notice" role="status">
           Your new password is saved. Your recovery code was used up, so make a new one under My recovery code below.
+        </p>
+      ) : null}
+
+      {backup ? (
+        <p className="notice" role="status">
+          You signed in with a backup code. If your phone is lost or new, connect the new one under <a href="#two-step" className="link">Two-step sign-in</a> below.
         </p>
       ) : null}
 
@@ -122,6 +129,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className="card space-y-4">
         <h2>IRS mileage rates</h2>
         <MileageRates rates={rates} />
+      </section>
+
+      <section id="two-step" className="card scroll-mt-20 space-y-4">
+        <h2>Two-step sign-in</h2>
+        <TwoStep userId={me.id} on={me.twoStep} />
       </section>
 
       <section className="card space-y-4">

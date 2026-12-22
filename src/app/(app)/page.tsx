@@ -31,12 +31,13 @@ function Figure({ label, value, dot }: { label: string; value: string; dot: stri
 
 export default async function Dashboard() {
   // A new person starts with the short setup. They can skip it, and open it again from Settings.
-  if (!(await requireUser()).welcomed) redirect("/welcome");
+  const me = await requireUser();
+  if (!me.welcomed) redirect("/welcome");
   const year = await getYear();
   const [d, deadlines] = await Promise.all([loadYear(year), upcomingDeadlines(30)]);
   const m = monthlySummary(d);
   const c = checks(d);
-  const todo = attentionItems(c);
+  const todo = attentionItems(c, me.twoStep);
 
   return (
     <div>

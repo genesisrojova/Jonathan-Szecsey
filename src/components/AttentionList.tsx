@@ -7,7 +7,7 @@ const LOOK = {
   amber: { icon: "bg-wheat-50 text-wheat-700", word: "Soon" },
   grey: { icon: "bg-soil-50 text-stone-600", word: "When you can" },
 };
-const ICON: Record<string, string> = { "/sales": "sales", "/customers": "customers", "/labor": "labor", "/expenses": "expenses" };
+const ICON: Record<string, string> = { "/sales": "sales", "/customers": "customers", "/labor": "labor", "/expenses": "expenses", "/settings": "settings" };
 
 /** The "Needs attention" rows. Each one opens the page where it gets fixed.
  *  `short` keeps it to two on a phone so the overview fits one screen. */
@@ -21,7 +21,7 @@ export function AttentionList({ items, short }: { items: AttentionItem[]; short?
         <li key={t.text} className={short ? "max-lg:nth-[n+3]:hidden" : undefined}>
           <Link href={t.href} className="group flex min-h-13 items-center gap-3 py-1.5">
             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${LOOK[t.tone].icon}`}>
-              <Icon name={ICON[t.href.split("?")[0]] ?? "deadlines"} className="h-5 w-5" />
+              <Icon name={ICON[t.href.split(/[?#]/)[0]] ?? "deadlines"} className="h-5 w-5" />
             </span>
             <span className="sr-only">{LOOK[t.tone].word}: </span>
             <span className="flex-1 text-sm leading-snug text-stone-800 group-hover:text-leaf-900">{t.text}</span>

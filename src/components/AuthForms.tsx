@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import Link from "next/link";
-import { login, recoverWithCode, requestPasswordReset, resetPassword, signUp, type FormState } from "@/app/actions";
+import { checkSignInCode, login, recoverWithCode, requestPasswordReset, resetPassword, signUp, type FormState } from "@/app/actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(login, undefined);
@@ -25,6 +25,44 @@ export function LoginForm() {
 
 const Msg = ({ state }: { state: FormState }) =>
   state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : state?.ok ? <p className="text-sm text-leaf-700" role="status">{state.ok}</p> : null;
+
+/** The second step on a new device: the authenticator app's code, or a backup code. */
+export function CodeForm() {
+  const [state, action, pending] = useActionState<FormState, FormData>(checkSignInCode, undefined);
+  const [backup, setBackup] = useState(false);
+  return (
+    // onSubmit rather than action: React clears an action's form after a wrong code, which would tick "remember" again.
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        startTransition(() => action(form));
+      }}
+      className="space-y-4"
+    >
+      <div>
+        <label className="label" htmlFor="c-code">{backup ? "Backup code" : "6-digit code"}</label>
+        <input
+          key={backup ? "backup" : "app"} id="c-code" name="code" required autoFocus
+          {...(backup
+            ? { autoComplete: "off", autoCapitalize: "characters", placeholder: "XXXX-XXXX-XXXX", className: "input font-mono" }
+            : { autoComplete: "one-time-code", inputMode: "numeric" as const, maxLength: 7, placeholder: "000000", className: "input font-mono tracking-widest" })}
+        />
+        <p className="hint">{backup ? "One of the codes you saved when you turned this on. Each works once." : "Open the authenticator app on your phone and look for Abundant Harvest."}</p>
+      </div>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" name="remember" defaultChecked className="mt-0.5 shrink-0" />
+        <span>This is my own phone or computer. Don&apos;t ask here again.<span className="block text-stone-500">Untick this on a borrowed one.</span></span>
+      </label>
+      <Msg state={state} />
+      <button className="btn w-full" disabled={pending}>{pending ? "Checking…" : "Continue"}</button>
+      <p className="text-center text-sm">
+        <button type="button" className="link min-h-10" onClick={() => setBackup(!backup)}>{backup ? "Use my authenticator app" : "I don't have my phone"}</button>
+      </p>
+      {backup ? <p className="text-center text-sm text-stone-600">No backup codes? Sign in on a phone or computer you already use, or ask your app support person.</p> : null}
+    </form>
+  );
+}
 
 export function ForgotEmailForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(requestPasswordReset, undefined);

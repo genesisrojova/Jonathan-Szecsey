@@ -24,13 +24,15 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 
 Only signed-in people can see anything, including receipt files. The sign-in page has a "New here?" form, but a new login always needs a one-time invite code (7 days) made in Settings by someone already signed in, so a stranger who finds the page can't get in.
 
-The first time someone signs in they get a short setup (`/welcome`): password, business details, taxes and CPA, mileage rate, customers and prices. Each step can be skipped, and Settings opens it again.
+The first time someone signs in they get a short setup (`/welcome`): password, two-step sign-in, business details, taxes and CPA, mileage rate, customers and prices. Each step can be skipped, and Settings opens it again.
 
 **"Other" choices.** A list field with `other` in `src/lib/entities.ts` opens a box to type a name. For payment methods and similar lists the name is saved in the field itself. For the type and the category it goes in `kind_name` / `category_name`, so totals and Schedule F lines keep using the fixed category.
 
 **Theme.** Light or dark, picked in Settings and kept in a cookie on each device. Dark values are at the top of `src/app/globals.css`.
 
 Sign-in has **Forgot password**: an emailed reset link (when email is set up) or a one-time recovery code made in Settings. Changing or resetting a password signs out every other device.
+
+**Two-step sign-in** (`src/lib/two-step.ts`) is off until each person turns it on, in the first-time setup or in Settings. After that a new phone or computer needs a 6-digit code from an authenticator app as well as the password, and so do the reset link and the recovery code. Remembered devices aren't asked for a year; five wrong codes pause codes for 15 minutes. Without the phone: use one of the 8 backup codes, or connect a new phone from a device that is still signed in. If all of that is lost, check it really is them and run `npm run user:two-step-off -- email`. Changing `AUTH_SECRET` makes the saved authenticator keys unreadable, so everyone then needs a backup code or that command.
 
 ### Email (optional)
 

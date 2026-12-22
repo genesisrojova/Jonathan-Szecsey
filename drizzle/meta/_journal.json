@@ -43,6 +43,13 @@
       "when": 1797951270287,
       "tag": "0005_other_names_invites_welcome",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797953247600,
+      "tag": "0006_two_step_sign_in",
+      "breakpoints": true
     }
   ]
 }
