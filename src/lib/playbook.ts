@@ -1,0 +1,298 @@
+// The Playbook: how to use every page, step by step. Shown at /playbook.
+// Each step's `shot` is a picture in public/playbook-shots. When a screen changes, retake its picture and check its words here.
+
+export type PlaybookStep = {
+  title: string;
+  text: string;
+  /** File name without .jpg. */
+  shot: string;
+  /** A computer screen instead of a phone screen. */
+  wide?: boolean;
+  /** Not a step to follow, so it gets no number. */
+  extra?: boolean;
+};
+
+export type PlaybookTopic = {
+  key: string;
+  title: string;
+  /** Name in components/Icon.tsx. */
+  icon: string;
+  /** One line for the list of topics. */
+  short: string;
+  /** What the page is for. */
+  what: string;
+  when: string;
+  /** The page this topic is about. */
+  open: { href: string; label: string };
+  steps: PlaybookStep[];
+  goodToKnow: string[];
+};
+
+export const HABITS = [
+  { when: "Every purchase", what: "Pay with the business card, add the expense and snap the receipt." },
+  { when: "Every Thursday", what: "Add a sale for each delivery, then add the miles you drove." },
+  { when: "By the 10th", what: "Check last month against your bank and card statements, then email the summary." },
+];
+
+export const FIRST_TIME = [
+  { topic: "settings", text: "Fill in your business details" },
+  { topic: "prices", text: "Add what you grow and your prices" },
+  { topic: "customers", text: "Add each restaurant once" },
+  { topic: "sales", text: "Record your first delivery" },
+];
+
+/** Topics in the order the farm needs them. `photo` is a picture in src/assets/playbook. */
+export const GROUPS = [
+  { title: "Get set up", note: "Do this once, before the season starts.", photo: "barn", topics: ["start", "settings"] },
+  { title: "Delivery day", note: "Every Thursday, once the boxes are dropped off.", photo: "greens", topics: ["sales", "mileage"] },
+  { title: "Buying and growing", note: "Whenever money goes out.", photo: "seedlings", topics: ["expenses", "equipment", "labor"] },
+  { title: "Chefs and prices", note: "Each new season, and each new restaurant.", photo: "tomatoes", topics: ["customers", "prices"] },
+  { title: "Tax time", note: "A look once a month, and the big one in January.", photo: "rows", topics: ["salesTax", "deadlines", "cpa"] },
+] as const;
+
+export const PLAYBOOK: PlaybookTopic[] = [
+  {
+    key: "start",
+    title: "Getting around",
+    icon: "dashboard",
+    short: "Sign in, the Home screen, and where to find things",
+    what: "Everything is one or two taps away. The bar at the bottom of your phone is always there. On a computer, the same pages are listed down the left side.",
+    when: "Read this first.",
+    open: { href: "/", label: "Open Home" },
+    steps: [
+      { title: "Sign in", text: "Enter your email and password. You stay signed in for 30 days on your own phone. If you forget your password, tap Forgot password.", shot: "start-1" },
+      { title: "Look at Home", text: "The big number is your profit for the year. Under it are money in, money out, and how much to set aside for tax. Scroll down to see what needs your attention and what is due soon.", shot: "start-2" },
+      { title: "Tap the green + to record something", text: "It opens the four things you record most: a sale, an expense, a trip, or paid help.", shot: "start-3" },
+      { title: "Tap More to see every page", text: "Equipment, customers, price list, taxes, settings and this playbook are all here.", shot: "start-4" },
+      { title: "See each month", text: "On Home, tap Month by month to compare income, expenses and profit for each month.", shot: "start-5" },
+      { title: "Clear your to-do list", text: "On Home, tap the to-do tab. It lists what to fix, such as an overdue invoice or a missing receipt. Tap a line to go straight to it. You can also email a month's summary and receipts from here.", shot: "start-6" },
+      { title: "On a computer", text: "Use the same web address and the same sign-in. Anything you add on your phone shows up here too.", shot: "start-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "The year at the top of the screen decides which year you are looking at. If something seems to be missing, check the year first.",
+      "The tax set-aside is a rough guess. Your CPA gives you the real number.",
+    ],
+  },
+  {
+    key: "sales",
+    title: "Sales",
+    icon: "sales",
+    short: "Record deliveries, send invoices, track who has paid",
+    what: "Every delivery or order goes here. The app adds up the items, numbers the invoice, works out the due date, and shows you who still owes you.",
+    when: "After each delivery, usually Thursday.",
+    open: { href: "/sales", label: "Open Sales" },
+    steps: [
+      { title: "Open Sales and tap Add sale", text: "Sales is in the bar at the bottom of your phone.", shot: "sales-1" },
+      { title: "Pick the date and the customer", text: "Today's date and the next invoice number are filled in for you. Leave Payment due empty and the app uses that customer's payment terms.", shot: "sales-2" },
+      { title: "Add the items", text: "Pick an item from your price list and type how many. The price fills in and the total adds itself up. Tap Add item for the next one.", shot: "sales-3" },
+      { title: "Tap Save sale", text: "If they paid you at the door, fill in Date paid first. If they pay later, leave it empty.", shot: "sales-4" },
+      { title: "See it in the list", text: "Each sale shows whether it is paid, when it is due, or how many days it is overdue.", shot: "sales-5" },
+      { title: "Send the invoice", text: "Tap the sale to open it, then scroll down to the invoice. Open the PDF to check it, or tap Email invoice to send it.", shot: "sales-6" },
+      { title: "When the money comes in, tap Mark paid today", text: "Tap Unpaid only to see just the open invoices. If one is late, Email reminder writes a polite message for you.", shot: "sales-7" },
+      { title: "Give a credit for poor quality", text: "Add a sale and change Type to Credit or refund to customer. The credit comes off that customer's next invoice.", shot: "sales-8" },
+      { title: "On a computer", text: "The same list with more on one screen. Download Excel saves exactly what is showing.", shot: "sales-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "Short on an item at delivery? Open the sale, lower the quantity and save. You don't need a credit for that.",
+      "Changing a price in your price list does not change sales you already saved.",
+    ],
+  },
+  {
+    key: "expenses",
+    title: "Expenses",
+    icon: "expenses",
+    short: "Record what you buy and keep the receipt",
+    what: "Every farm purchase goes here with a photo of the receipt. Each one gets a category that matches the farm tax form, so your CPA does not have to sort them.",
+    when: "Right when you buy something, before the receipt gets lost.",
+    open: { href: "/expenses", label: "Open Expenses" },
+    steps: [
+      { title: "Open Expenses and tap Add expense", text: "You can also tap the green + and pick Expense.", shot: "expenses-1" },
+      { title: "Fill in who, what and how much", text: "Type the seller, what you bought and the amount.", shot: "expenses-2" },
+      { title: "Pick a category and how you paid", text: "Choose the closest category. If you used a personal card by mistake, still record it and pick Personal card.", shot: "expenses-3" },
+      { title: "Snap the receipt, then save", text: "Tap the receipt box to take a photo or choose a file. When it says Ready, tap Save expense.", shot: "expenses-4" },
+      { title: "Check for missing receipts", text: "Tap Missing receipt to see only the expenses without one. Tap an expense to add the photo.", shot: "expenses-5" },
+      { title: "On a computer", text: "See the seller, category, payment and receipt side by side.", shot: "expenses-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "One item over $2,500 that lasts more than a year goes on Equipment. Paid help goes on Labor.",
+      "If a seller gives you money back, add an expense and change Type to Refund from seller.",
+      "Photos and PDFs can be up to 4 MB. Big phone photos are made smaller for you.",
+    ],
+  },
+  {
+    key: "mileage",
+    title: "Mileage",
+    icon: "mileage",
+    short: "Log business trips for the tax deduction",
+    what: "Every business mile can lower your taxes. Log the trip and the app works out the deduction using the IRS rate for that date.",
+    when: "After each delivery day, supply run or bank trip.",
+    open: { href: "/mileage", label: "Open Mileage" },
+    steps: [
+      { title: "Open Mileage and tap Add trip", text: "Find Mileage under More, or tap the green + and pick Trip.", shot: "mileage-1" },
+      { title: "Fill in the trip, then save", text: "Type where you went, why, and the miles for the whole round trip. From is already set to Farm.", shot: "mileage-2" },
+      { title: "See your miles and deduction", text: "The top shows your total miles and what they are worth as a deduction. Each trip shows its own.", shot: "mileage-3" },
+      { title: "On a computer", text: "The same log in a table. Download Excel gives you a copy for your records.", shot: "mileage-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "Your CPA uses either this mileage log or your actual truck costs, not both. Keep recording fuel and repairs too, so they can choose.",
+      "When the IRS publishes a new rate, add it in Settings.",
+    ],
+  },
+  {
+    key: "equipment",
+    title: "Equipment",
+    icon: "equipment",
+    short: "Big purchases over $2,500",
+    what: "Things that last more than a year and cost over $2,500, such as a cooler, tiller, greenhouse or truck. They are kept apart from everyday expenses because the tax rules are different.",
+    when: "When you buy or sell a big item.",
+    open: { href: "/equipment", label: "Open Equipment" },
+    steps: [
+      { title: "Open Equipment and tap Add equipment", text: "Find Equipment under More.", shot: "equipment-1" },
+      { title: "Fill in the item, date and cost", text: "Add the seller, how you paid, and whether it was new or used.", shot: "equipment-2" },
+      { title: "Attach the receipt, then save", text: "Take a photo of the receipt or attach the PDF. Your CPA will ask for this one.", shot: "equipment-3" },
+      { title: "When you sell or retire it", text: "Tap the item, fill in the date and what you sold it for, then save.", shot: "equipment-4" },
+    ],
+    goodToKnow: [
+      "Equipment is not taken out of your monthly profit. Your CPA decides how to deduct it.",
+      "Record it here only. If you also add it to Expenses, it counts twice.",
+    ],
+  },
+  {
+    key: "labor",
+    title: "Labor",
+    icon: "labor",
+    short: "Pay for help, W-9s and 1099s",
+    what: "Record what you pay people who help on the farm. The app adds up each person's total and tells you who needs a 1099 at the end of the year.",
+    when: "Each time you pay someone.",
+    open: { href: "/labor", label: "Open Labor" },
+    steps: [
+      { title: "Add the person once", text: "Open Labor under More and tap Add worker.", shot: "labor-1" },
+      { title: "Keep their W-9", text: "Enter their name and contact, and attach a photo of their signed W-9. Get it before the first payment.", shot: "labor-2" },
+      { title: "Record each payment", text: "Tap Add payment. Pick the worker, say what they did, enter the amount, then save.", shot: "labor-3" },
+      { title: "See who needs a 1099", text: "Each worker shows their total for the year and whether they need a 1099 by January 31.", shot: "labor-4" },
+    ],
+    goodToKnow: [
+      "Record paid help here only, not on Expenses.",
+      "The 1099 limit is set to $2,000 a year. Your CPA confirms it, and you can change it in Settings.",
+    ],
+  },
+  {
+    key: "customers",
+    title: "Customers",
+    icon: "customers",
+    short: "Restaurants, payment terms and paperwork",
+    what: "One entry for each restaurant or regular buyer. It holds their contact, how they pay, their delivery day, and the paperwork you need from each other.",
+    when: "When you get a new buyer, or something about one changes.",
+    open: { href: "/customers", label: "Open Customers" },
+    steps: [
+      { title: "Open Customers and tap Add customer", text: "Find Customers under More.", shot: "customers-1" },
+      { title: "Enter their name and contact", text: "Use the invoice email if bills go to someone other than the chef.", shot: "customers-2" },
+      { title: "Set how they pay", text: "Payment terms set the due date on every invoice. Paid on delivery means cash or check at the door. Net 30 means due 30 days after the invoice.", shot: "customers-3" },
+      { title: "Work through the new-buyer paperwork", text: "Mark whether their supplier form is done, your W-9 is sent, and any insurance certificate they asked for.", shot: "customers-4" },
+      { title: "Save their ST-5 certificate", text: "Restaurants that resell your produce give you an ST-5. It shows why you did not charge them sales tax. Attach a photo, then save.", shot: "customers-5" },
+      { title: "See what is still missing", text: "The list shows each customer's sales, what they owe, and any setup left to do. A red row is a restaurant with no ST-5 on file.", shot: "customers-6" },
+      { title: "On a computer", text: "Every customer's terms, setup and balance in one table.", shot: "customers-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "Add a customer before you record their first sale, so you can pick them from the list.",
+      "Use Notes for the small things, such as which door to use or that they prefer texts.",
+    ],
+  },
+  {
+    key: "prices",
+    title: "Price list",
+    icon: "prices",
+    short: "What you grow and what you charge",
+    what: "Your items, units and prices. This is what makes adding a sale quick: pick the item and the price fills itself in, so every chef gets the right price.",
+    when: "At the start of each season, or when a price changes.",
+    open: { href: "/prices", label: "Open Price list" },
+    steps: [
+      { title: "Open Price list and tap Add item", text: "Find Price list under More.", shot: "prices-1" },
+      { title: "Enter the item, unit and price", text: "The unit is how you sell it: lb, bunch, each or box. Add the season and mark niche items if you like. Then save.", shot: "prices-2" },
+      { title: "Change a price any time", text: "Tap an item in the list, type the new price and save. New sales use the new price.", shot: "prices-3" },
+      { title: "It shows up when you add a sale", text: "Your items are in the Items box on every new sale.", shot: "prices-4" },
+    ],
+    goodToKnow: [
+      "You can still type a different price on one sale without changing the list.",
+      "Only people who can sign in see this list. Chefs and other growers can't.",
+    ],
+  },
+  {
+    key: "salesTax",
+    title: "Sales tax",
+    icon: "salesTax",
+    short: "Georgia sales tax, if you need to file",
+    what: "The app splits your sales into taxable and not taxable, so the numbers for a Georgia return are ready. You only need this page if your CPA tells you to register.",
+    when: "When a return is due, usually the 20th of the month after the period.",
+    open: { href: "/sales-tax", label: "Open Sales tax" },
+    steps: [
+      { title: "Set how often you file", text: "In Settings, choose monthly, quarterly or annual once Georgia tells you. Until then, leave it on Not registered.", shot: "salesTax-1" },
+      { title: "Read the totals", text: "Each period shows all sales, taxable sales, resale or exempt sales, tax collected, and the date the return is due.", shot: "salesTax-2", wide: true },
+      { title: "After you file, write it down", text: "Enter the date you filed, what you paid and the confirmation number, then tap Save. This page keeps the record. You still file the return on the Georgia Tax Center website.", shot: "salesTax-3", wide: true },
+    ],
+    goodToKnow: [
+      "These totals come from the Taxable sale? choice on each sale, so pick it every time.",
+      "On your phone, slide the table sideways to see the rest.",
+    ],
+  },
+  {
+    key: "deadlines",
+    title: "Tax deadlines",
+    icon: "deadlines",
+    short: "What is due, and when",
+    what: "Your tax and filing dates in one list, with who handles each one. Anything due in the next 30 days turns red and also shows on Home.",
+    when: "Look at it once a month.",
+    open: { href: "/deadlines", label: "Open Deadlines" },
+    steps: [
+      { title: "Open Deadlines", text: "Find it under More. The dates are in order, and red means it is due soon or late.", shot: "deadlines-1" },
+      { title: "Mark one done", text: "Change its status to Done and tap Save. If your CPA says it does not apply to you, pick Not needed.", shot: "deadlines-2" },
+      { title: "Add your own", text: "Tap Add deadline for anything else you need to remember, such as an insurance renewal.", shot: "deadlines-3" },
+    ],
+    goodToKnow: [
+      "Go through this list with your CPA once. They confirm which dates apply to you.",
+      "The app reminds you. It does not file or pay anything for you.",
+    ],
+  },
+  {
+    key: "cpa",
+    title: "CPA packet",
+    icon: "cpa",
+    short: "Your whole year, ready for your CPA",
+    what: "Everything your CPA needs in one place: your totals lined up with the farm tax form (Schedule F), an Excel file, and all your receipts.",
+    when: "In January, for the year that just ended.",
+    open: { href: "/cpa", label: "Open CPA packet" },
+    steps: [
+      { title: "Fix anything on the yellow list", text: "Open CPA packet under More. If something is missing, such as a receipt or a category, it is listed here. Fix those first.", shot: "cpa-1" },
+      { title: "Check your totals", text: "Look over income, expenses and profit. Every line shows where it goes on the tax form.", shot: "cpa-2" },
+      { title: "Tick off the documents", text: "The checklist has the papers that are not in the app, such as bank statements. Set each one to Included when you have it, then tap Save.", shot: "cpa-3" },
+      { title: "Send it", text: "Tap Email packet to CPA to send the Excel file and the receipts. You can also download them with the two buttons at the top.", shot: "cpa-4" },
+      { title: "On a computer", text: "The full summary, laid out for a review with your CPA.", shot: "cpa-wide", wide: true, extra: true },
+    ],
+    goodToKnow: [
+      "Check the year at the top. In January you want last year.",
+      "Add your CPA's email in Settings and it is filled in for you.",
+    ],
+  },
+  {
+    key: "settings",
+    title: "Settings",
+    icon: "settings",
+    short: "Business details, tax rates and passwords",
+    what: "Your business details, your CPA's contact, the tax rates the app uses, and who can sign in.",
+    when: "Once at the start, then when something changes.",
+    open: { href: "/settings", label: "Open Settings" },
+    steps: [
+      { title: "Fill in your business details", text: "Your legal name, address, phone and email. Your EIN and GATE card number go here too.", shot: "settings-1" },
+      { title: "Add your CPA", text: "Their name and email fill in the CPA packet for you.", shot: "settings-2" },
+      { title: "Check the rates with your CPA", text: "The app uses these for the tax set-aside and the 1099 limit. They are starting guesses until your CPA confirms them. Tap Save business info when you are done.", shot: "settings-3" },
+      { title: "Update the mileage rate", text: "When the IRS announces a new rate, add it with the date it starts. Older trips keep the old rate.", shot: "settings-4" },
+      { title: "Set your password and recovery code", text: "Change the password you were given to your own. Then make a recovery code and keep it somewhere safe, in case you forget the password.", shot: "settings-5" },
+    ],
+    goodToKnow: [
+      "For bank accounts and cards, enter only the last 4 digits.",
+      "Everyone you add under People who can sign in can see and change everything.",
+    ],
+  },
+];
+
+export const findTopic = (key: string) => PLAYBOOK.find((t) => t.key === key);
