@@ -61,6 +61,7 @@
   /* Fills that carry white text or sit behind colored text. They get their own names because
      the dark theme lightens the same colors when they are used for text. */
   --background-color-leaf-50: #f0f6ee;
+  --background-color-leaf-100: #dfedda;
   --background-color-leaf-700: #1f5e3b;
   --background-color-leaf-800: #184b2f;
   --background-color-clay-700: #96421f;
@@ -93,6 +94,7 @@
     --color-wheat-100: #5a4720;
     --color-wheat-700: #f0c56f;
     --background-color-leaf-50: #203827;
+    --background-color-leaf-100: #2b4a35;
     --background-color-leaf-700: #23653f;
     --background-color-leaf-800: #2c784c;
     --background-color-clay-700: #a84d28;

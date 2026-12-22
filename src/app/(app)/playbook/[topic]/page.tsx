@@ -18,8 +18,8 @@ function Step({ step, n }: { step: PlaybookStep; n: number }) {
       <div className="flex gap-3.5 pb-4">
         {step.extra ? null : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-leaf-700 font-display text-base font-semibold text-white">{n}</span>}
         <div className="pt-1">
-          <h2 className="text-lg">{step.title}</h2>
-          <p className="mt-1 max-w-[60ch] text-[15px] leading-relaxed text-stone-600">{step.text}</p>
+          <h2>{step.title}</h2>
+          <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-stone-600">{step.text}</p>
         </div>
       </div>
       {/* Opens the picture full size. */}
@@ -56,7 +56,7 @@ export default async function PlaybookTopicPage({ params }: Props) {
           <Icon name={t.icon} className="h-9 w-9 text-leaf-200" />
           <h1 className="mt-3 text-white!">{t.title}</h1>
           <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-leaf-50">{t.what}</p>
-          <p className="mt-3 text-[15px] text-leaf-200"><span className="font-semibold text-white">When:</span> {t.when}</p>
+          <p className="mt-3 text-sm text-leaf-200"><span className="font-semibold text-white">When:</span> {t.when}</p>
         </div>
         <Link href={t.open.href} className="btn-secondary mt-5 border-transparent! lg:mt-0">{t.open.label}</Link>
       </header>
@@ -66,8 +66,8 @@ export default async function PlaybookTopicPage({ params }: Props) {
       </ol>
 
       <section className="mt-10 rounded-2xl bg-wheat-50 p-5 sm:p-8">
-        <h2 className="text-xl">Good to know</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-stone-700 marker:text-wheat-500">
+        <h2>Good to know</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-stone-700 marker:text-wheat-500">
           {t.goodToKnow.map((g) => <li key={g} className="max-w-[70ch]">{g}</li>)}
         </ul>
       </section>
