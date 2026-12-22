@@ -14,7 +14,7 @@ function Sheet({ ref, title, children }: { ref: React.RefObject<HTMLDialogElemen
     <dialog
       ref={ref}
       aria-label={title}
-      className="sheet no-print rounded-t-3xl bg-white p-0 lg:hidden"
+      className="sheet no-print rounded-t-3xl bg-surface p-0 lg:hidden"
       onClick={(e) => {
         if (e.target === ref.current || (e.target as HTMLElement).closest("a")) close();
       }}
@@ -24,7 +24,7 @@ function Sheet({ ref, title, children }: { ref: React.RefObject<HTMLDialogElemen
     >
       <div className="px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mb-3 flex items-center justify-between pl-3">
-          <h2 className="text-xl">{title}</h2>
+          <h2>{title}</h2>
           <button type="button" onClick={close} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-soil-50 text-stone-700">
             <Icon name="close" className="h-5 w-5" />
           </button>
@@ -69,7 +69,7 @@ export function PhoneBar({ groups, children }: { groups: NavGroup[]; children: R
     <>
       <nav
         aria-label="Main"
-        className={`no-print fixed inset-x-0 bottom-0 z-20 border-t border-soil-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden ${onForm ? "hidden" : ""}`}
+        className={`no-print fixed inset-x-0 bottom-0 z-20 border-t border-soil-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden ${onForm ? "hidden" : ""}`}
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-center px-1">
           {left.map(link)}

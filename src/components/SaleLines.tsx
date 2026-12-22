@@ -30,9 +30,9 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
     if (used.length) {
       amount.value = sum.toFixed(2);
       amount.readOnly = true;
-          } else {
+    } else {
       amount.readOnly = false;
-          }
+    }
   }, [sum, used.length]);
 
   const update = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -46,13 +46,13 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
 
   return (
     <fieldset className="rounded-2xl bg-soil-50 p-4">
-      <legend className="float-left mb-2 w-full font-display text-[17px] font-semibold text-leaf-900">Items</legend>
+      <legend className="float-left mb-2 w-full font-display text-base font-semibold text-leaf-900">Items</legend>
       <input type="hidden" name="__lines" value={JSON.stringify(used)} />
       <div className="clear-both space-y-4">
         {lines.map((l, i) => (
           <div key={i} className="grid grid-cols-6 gap-2 border-b border-soil-200 pb-4 last:border-0 last:pb-0 sm:grid-cols-12 sm:items-end">
             <div className="col-span-6 sm:col-span-4">
-              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-item-${i}`}>Item</label>
+              <label className="label" htmlFor={`li-item-${i}`}>Item</label>
               {priceList.length ? (
                 <select
                   aria-label="Pick from price list"
@@ -78,15 +78,15 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
               />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-qty-${i}`}>How many</label>
+              <label className="label" htmlFor={`li-qty-${i}`}>How many</label>
               <input id={`li-qty-${i}`} className="input" inputMode="decimal" placeholder="6" value={l.qty} onChange={(e) => update(i, { qty: e.target.value })} />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-unit-${i}`}>Unit</label>
+              <label className="label" htmlFor={`li-unit-${i}`}>Unit</label>
               <input id={`li-unit-${i}`} className="input" placeholder="lb" value={l.unit} onChange={(e) => update(i, { unit: e.target.value })} />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-price-${i}`}>Price each ($)</label>
+              <label className="label" htmlFor={`li-price-${i}`}>Price each ($)</label>
               <input id={`li-price-${i}`} className="input" inputMode="decimal" placeholder="8.00" value={l.unitPrice} onChange={(e) => update(i, { unitPrice: e.target.value })} />
             </div>
             <div className="col-span-6 flex items-center justify-between gap-2 sm:col-span-2 sm:flex-col sm:items-end">
@@ -100,7 +100,7 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
           </div>
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <button type="button" className="btn-secondary btn-small" onClick={() => setLines((ls) => [...ls, blank()])}>
           + Add item
         </button>

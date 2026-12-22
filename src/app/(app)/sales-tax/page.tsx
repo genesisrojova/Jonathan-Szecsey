@@ -38,7 +38,7 @@ export default async function SalesTaxPage() {
         title={`Sales tax ${year}`}
         intro="Only needed if the CPA says to register for Georgia sales tax. Sales to restaurants with an ST-5 on file are resale, not taxable. Returns are usually due the 20th of the month after the period (CPA to confirm)."
       />
-      <div className="rounded-xl bg-soil-50 px-4 py-3 text-[15px]">
+      <div className="rounded-xl bg-soil-50 px-4 py-3 text-sm">
         Filing frequency: <strong>{freq}</strong>. Change it in <Link href="/settings" className="link">Settings</Link> once Georgia DOR assigns one.
       </div>
 
@@ -71,7 +71,7 @@ export default async function SalesTaxPage() {
       )}
 
       <section>
-        <h2 className="mb-3 text-xl">By quarter</h2>
+        <h2 className="mb-3">By quarter</h2>
         <div className="overflow-x-auto rounded-2xl border border-soil-200">
           <table className="table [&_td]:align-middle">
             <thead>

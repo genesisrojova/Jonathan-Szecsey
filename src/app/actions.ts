@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq, sql } from "drizzle-orm";
+import { TransactionRollbackError, and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createHash, randomBytes } from "node:crypto";
 import { createSession, destroySession, requireUser, restartSessions } from "@/lib/auth";
@@ -13,6 +13,7 @@ import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
 import { saveRecord, deleteRecord } from "@/lib/records";
 import { todayISO } from "@/lib/format";
+import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { getYear } from "@/lib/reports";
 import { CHECKLIST_STATUS, DEADLINE_STATUS, SALES_TAX_FREQUENCY } from "@/lib/constants";
 
@@ -40,23 +41,56 @@ export async function logout() {
   redirect("/login");
 }
 
-export async function setupFirstUser(_: FormState, form: FormData): Promise<FormState> {
-  const code = process.env.SETUP_CODE;
-  if (!code) return { error: "Setup is turned off. Set SETUP_CODE to turn it on." };
-  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.users);
-  if (count > 0) return { error: "Setup is already done. Sign in instead." };
-  if (str(form, "code") !== code) return { error: "That setup code is wrong." };
+const INVITE_DAYS = 7;
+
+/**
+ * "New here?" on the sign-in page. The page is public, so a new login always needs a code:
+ * the very first one uses SETUP_CODE, and after that a one-time invite code made in Settings by someone already signed in.
+ */
+export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const email = str(form, "email").toLowerCase();
   const name = str(form, "name");
   const password = str(form, "password");
-  if (!email.includes("@") || !name) return { error: "Enter a name and an email." };
+  const code = str(form, "code");
+  if (!email.includes("@") || !name) return { error: "Enter your name and email." };
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
-  const [user] = await db
-    .insert(schema.users)
-    .values({ email, name, passwordHash: await bcrypt.hash(password, 12) })
-    .returning();
-  await createSession(user.id);
-  redirect("/settings");
+  const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.users);
+  const first = count === 0;
+  const { invites, users } = schema;
+  const openInvite = and(eq(invites.codeHash, sha256(normalizeCode(code))), isNull(invites.usedAt), gt(invites.expiresAt, new Date()));
+  const allowed = first ? !!process.env.SETUP_CODE && code === process.env.SETUP_CODE : (await db.select({ id: invites.id }).from(invites).where(openInvite)).length > 0;
+  if (!allowed) return { error: first ? "That setup code is wrong." : "That invite code is wrong, used or expired. Ask for a new one." };
+  const passwordHash = await bcrypt.hash(password, 12);
+  const result = await db.transaction(async (tx) => {
+    // Never touches a login that already exists, whatever code was typed.
+    const [user] = await tx.insert(users).values({ email, name, passwordHash }).onConflictDoNothing({ target: users.email }).returning({ id: users.id });
+    if (!user) return { error: "That email already has a login. Sign in instead, or use Forgot your password." };
+    if (!first) {
+      const spent = await tx.update(invites).set({ usedAt: new Date(), updatedAt: new Date() }).where(openInvite).returning({ id: invites.id });
+      if (!spent.length) tx.rollback();
+    }
+    return { id: user.id };
+  }).catch((e) => {
+    if (e instanceof TransactionRollbackError) return { error: "That invite code was just used. Ask for a new one." };
+    throw e;
+  });
+  if ("error" in result) return { error: result.error };
+  await restartSessions(result.id); // also marks the password as one they chose themselves
+  redirect("/welcome");
+}
+
+export async function createInvite(_: FormState): Promise<FormState> {
+  const me = await requireUser();
+  const code = newRecoveryCode();
+  await db.insert(schema.invites).values({ codeHash: sha256(normalizeCode(code)), createdBy: me.id, expiresAt: new Date(Date.now() + INVITE_DAYS * 86400000) });
+  return { ok: code };
+}
+
+/** Ends the first-time setup, finished or skipped. It stays open from Settings. */
+export async function finishWelcome() {
+  const me = await requireUser();
+  await db.update(schema.users).set({ welcomedAt: new Date(), updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  redirect("/");
 }
 
 export async function addUser(_: FormState, form: FormData): Promise<FormState> {
@@ -192,6 +226,20 @@ export async function saveEntity(_: FormState, form: FormData): Promise<FormStat
   redirect(back.startsWith("/") && !back.startsWith("//") ? back : def.listPath);
 }
 
+/** "Add a new customer" inside the sale form: saves the customer to the list and hands back the id to pick. */
+export async function addCustomerFromSale(form: FormData): Promise<{ error: string } | { id: number; name: string }> {
+  await requireUser();
+  const name = str(form, "name");
+  if (name) {
+    const [same] = await db.select({ name: schema.customers.name }).from(schema.customers).where(sql`lower(trim(${schema.customers.name})) = ${name.toLowerCase()}`);
+    if (same) return { error: `${same.name} is already on your customer list. Pick them from the list instead.` };
+  }
+  const result = await saveRecord("customers", null, form);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/customers");
+  return { id: result.id, name };
+}
+
 export async function deleteEntity(form: FormData) {
   await requireUser();
   const key = str(form, "__entity");
@@ -255,21 +303,26 @@ const SETTINGS_TEXT = [
   "checkingLast4", "cardLast4", "paymentApps", "cpaName", "cpaFirm", "cpaPhone", "cpaEmail", "cpaContactOk", "pastPenalties", "bookkeeperEmail",
 ] as const;
 
+/** Saves the settings that were on the form and leaves the rest alone, so any page can show just the ones it needs. */
 export async function saveSettings(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const values: Record<string, unknown> = {};
-  for (const k of SETTINGS_TEXT) values[k] = str(form, k) || null;
+  for (const k of SETTINGS_TEXT) if (form.has(k)) values[k] = str(form, k) || null;
   for (const k of ["checkingLast4", "cardLast4"] as const) {
-    const v = values[k] as string | null;
+    const v = values[k] as string | null | undefined;
     if (v && !/^\d{4}$/.test(v)) return { error: "Bank and card numbers: enter the last 4 digits only." };
   }
-  for (const k of ["formedOn", "gateCardExpires"] as const) values[k] = str(form, k) || null;
-  values.monthlyEmailAuto = form.get("monthlyEmailAuto") === "on";
-  const freq = str(form, "salesTaxFrequency");
-  values.salesTaxFrequency = SALES_TAX_FREQUENCY.includes(freq) ? freq : "Not registered";
-  const year = Number(str(form, "taxYear"));
-  if (!Number.isInteger(year) || year < 2020 || year > 2100) return { error: "Tax year must be a year like 2027." };
-  values.taxYear = year;
+  for (const k of ["formedOn", "gateCardExpires"] as const) if (form.has(k)) values[k] = str(form, k) || null;
+  if (form.has("__monthlyEmail")) values.monthlyEmailAuto = form.get("monthlyEmailAuto") === "on";
+  if (form.has("salesTaxFrequency")) {
+    const freq = str(form, "salesTaxFrequency");
+    values.salesTaxFrequency = SALES_TAX_FREQUENCY.includes(freq) ? freq : "Not registered";
+  }
+  if (form.has("taxYear")) {
+    const year = Number(str(form, "taxYear"));
+    if (!Number.isInteger(year) || year < 2020 || year > 2100) return { error: "Tax year must be a year like 2027." };
+    values.taxYear = year;
+  }
   const nums: [string, string, number, number][] = [
     ["threshold1099", "1099 threshold", 0, 100000],
     ["seTaxRate", "Self-employment tax rate", 0, 1],
@@ -277,6 +330,7 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
     ["stateRate", "Georgia income tax rate", 0, 1],
   ];
   for (const [k, label, min, max] of nums) {
+    if (!form.has(k)) continue;
     let n = Number(str(form, k).replace(/[$,%]/g, ""));
     if (k !== "threshold1099" && n > 1) n = n / 100; // typed as a percent
     if (!Number.isFinite(n) || n < min || n > max) return { error: `${label} doesn't look right.` };
@@ -284,6 +338,8 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
   }
   await db.update(schema.businessInfo).set({ ...values, updatedAt: new Date() }).where(eq(schema.businessInfo.id, 1));
   revalidatePath("/", "layout");
+  const next = str(form, "__next");
+  if (next.startsWith("/welcome?")) redirect(next);
   return { ok: "Saved." };
 }
 
@@ -302,6 +358,10 @@ export async function deleteMileageRate(form: FormData) {
   await requireUser();
   await db.delete(schema.mileageRates).where(eq(schema.mileageRates.id, Number(form.get("id"))));
   revalidatePath("/", "layout");
+}
+
+export async function setTheme(theme: Theme) {
+  (await cookies()).set(THEME_COOKIE, theme === "dark" ? "dark" : "light", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 }
 
 async function rememberYear(y: number) {

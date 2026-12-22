@@ -22,7 +22,13 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 | CPA packet | Schedule F summary, document checklist, **Excel packet download** and **receipts .zip download** |
 | Settings | Business info (EIN, bank last 4, CPA, GATE card), tax rates, IRS mileage rates, who can sign in |
 
-Only signed-in people can see anything, including receipt files.
+Only signed-in people can see anything, including receipt files. The sign-in page has a "New here?" form, but a new login always needs a one-time invite code (7 days) made in Settings by someone already signed in, so a stranger who finds the page can't get in.
+
+The first time someone signs in they get a short setup (`/welcome`): password, business details, taxes and CPA, mileage rate, customers and prices. Each step can be skipped, and Settings opens it again.
+
+**"Other" choices.** A list field with `other` in `src/lib/entities.ts` opens a box to type a name. For payment methods and similar lists the name is saved in the field itself. For the type and the category it goes in `kind_name` / `category_name`, so totals and Schedule F lines keep using the fixed category.
+
+**Theme.** Light or dark, picked in Settings and kept in a cookie on each device. Dark values are at the top of `src/app/globals.css`.
 
 Sign-in has **Forgot password**: an emailed reset link (when email is set up) or a one-time recovery code made in Settings. Changing or resetting a password signs out every other device.
 
@@ -52,7 +58,7 @@ npm run db:migrate          # creates tables and the starting deadlines, checkli
 npm run dev
 ```
 
-Open http://localhost:3000. With no logins yet it sends you to `/setup`, which asks for `SETUP_CODE` and creates the first login.
+Open http://localhost:3000. With no logins yet the sign-in page asks for `SETUP_CODE` and creates the first login.
 You can also create a login from the command line: `npm run user:create -- email "Name" "password"`.
 
 ## Deploy (Vercel + Neon)
@@ -62,7 +68,7 @@ You can also create a login from the command line: `npm run user:create -- email
 3. In the Vercel project, add a **private** Blob store (Storage → Blob → access: private). This adds `BLOB_READ_WRITE_TOKEN`.
 4. Add environment variables: `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`), `SETUP_CODE`.
 5. Deploy. The `vercel-build` script runs the migrations before building.
-6. Visit `/setup` once to create Jonathan's login, then add anyone else who needs access under Settings → People who can sign in. Remove `SETUP_CODE` afterwards.
+6. Open the app once to create Jonathan's login, then invite anyone else who needs access under Settings → People who can sign in. Remove `SETUP_CODE` afterwards.
 
 ## Placeholders to confirm with the CPA
 

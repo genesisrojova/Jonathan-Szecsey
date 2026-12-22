@@ -54,14 +54,62 @@
   --color-wheat-100: #f8e2b8;
   --color-wheat-500: #e8a33d;
   --color-wheat-700: #7a5608;
+
+  /* Cards, fields and the page itself */
+  --color-surface: #ffffff;
+
+  /* Fills that carry white text or sit behind colored text. They get their own names because
+     the dark theme lightens the same colors when they are used for text. */
+  --background-color-leaf-50: #f0f6ee;
+  --background-color-leaf-700: #1f5e3b;
+  --background-color-leaf-800: #184b2f;
+  --background-color-clay-700: #96421f;
+  --ring-color-leaf-100: #dfedda;
+}
+
+/* Dark theme, picked in Settings. Screen only, so printing stays dark on white. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-surface: #1b231d;
+    --color-soil-50: #131914;
+    --color-soil-100: #263028;
+    --color-soil-200: #303b32;
+    --color-soil-300: #4a574c;
+    --color-stone-300: #4a554b;
+    --color-stone-400: #87907f;
+    --color-stone-500: #9ea697;
+    --color-stone-600: #b7bdaf;
+    --color-stone-700: #cfd2c6;
+    --color-stone-800: #e4e5db;
+    --color-stone-900: #f1efe6;
+    --color-leaf-700: #8fcf95;
+    --color-leaf-900: #f1f3ea;
+    --color-sky-700: #86c0ee;
+    --color-clay-50: #3a231b;
+    --color-clay-100: #4d2c20;
+    --color-clay-700: #f2a688;
+    --color-wheat-50: #352a15;
+    --color-wheat-100: #5a4720;
+    --color-wheat-700: #f0c56f;
+    --background-color-leaf-50: #203827;
+    --background-color-leaf-700: #23653f;
+    --background-color-leaf-800: #2c784c;
+    --background-color-clay-700: #a84d28;
+    --ring-color-leaf-100: #2b4a35;
+  }
+  :root[data-theme="dark"] ::selection { background: #2c784c; }
+  :root[data-theme="dark"] :is(select.input, select.input-small) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7bdaf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  }
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-white font-sans text-stone-800 antialiased lg:bg-soil-50; }
+  body { @apply bg-surface font-sans text-stone-800 antialiased lg:bg-soil-50; }
   h1, h2, h3 { @apply font-display text-leaf-900; }
-  h1 { @apply text-[30px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[36px]; }
-  h2 { @apply text-[17px] leading-snug font-semibold tracking-[-0.012em]; }
+  h1 { @apply text-2xl leading-tight font-semibold tracking-[-0.025em] sm:text-[28px]; }
+  h2 { @apply text-lg leading-snug font-semibold tracking-[-0.012em]; }
   summary { @apply cursor-pointer; }
   :focus-visible { outline: 2px solid var(--color-sky-600); outline-offset: 2px; }
   ::selection { background: var(--color-leaf-200); }
@@ -70,12 +118,13 @@
 
 @layer components {
   .input {
-    @apply block min-h-12 w-full rounded-xl border border-soil-300 bg-white px-3.5 py-2.5 text-base text-stone-900 transition-shadow
+    /* One size for every field: 44px on phones (16px text, so iPhones don't zoom in), 40px on computers. */
+    @apply block min-h-11 w-full rounded-lg border border-soil-300 bg-surface px-3 py-2 text-base text-stone-900 transition-shadow
            placeholder:text-stone-400 hover:border-stone-400 focus:border-leaf-700 focus:ring-4 focus:ring-leaf-100 focus:outline-none
-           sm:min-h-11 sm:text-[15px];
+           sm:min-h-10 sm:text-sm;
   }
   .input-small {
-    @apply h-10 rounded-lg border border-soil-300 bg-white px-2.5 text-base text-stone-900 placeholder:text-stone-400 hover:border-stone-400
+    @apply h-10 rounded-lg border border-soil-300 bg-surface px-2.5 text-base text-stone-900 placeholder:text-stone-400 hover:border-stone-400
            focus:border-leaf-700 focus:ring-4 focus:ring-leaf-100 focus:outline-none sm:h-9 sm:text-[13px];
   }
   select.input, select.input-small {
@@ -101,18 +150,18 @@
   .hint { @apply mt-1.5 text-[13px] leading-relaxed text-stone-500; }
 
   .btn, .btn-secondary, .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4.5 text-[15px] font-medium whitespace-nowrap
-           transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 sm:min-h-10 sm:text-sm;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap
+           transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 sm:min-h-10;
   }
   .btn { @apply bg-leaf-700 text-white hover:bg-leaf-800; }
-  .btn-secondary { @apply border border-soil-300 bg-white text-leaf-900 hover:border-stone-400 hover:bg-soil-50; }
+  .btn-secondary { @apply border border-soil-300 bg-surface text-leaf-900 hover:border-stone-400 hover:bg-soil-50; }
   .btn-danger { @apply bg-clay-700 text-white hover:bg-clay-600; }
   .btn-small { @apply min-h-9 rounded-lg px-3 text-[13px] sm:min-h-8; }
 
-  .card { @apply rounded-2xl border border-soil-200 bg-white p-5 sm:p-6; }
+  .card { @apply rounded-2xl border border-soil-200 bg-surface p-5 sm:p-6; }
 
   .table { @apply w-full border-collapse text-sm; }
-  .table th { @apply border-b border-soil-200 bg-white px-4 py-3 text-left text-[13px] font-medium whitespace-nowrap text-stone-500; }
+  .table th { @apply border-b border-soil-200 bg-surface px-4 py-3 text-left text-[13px] font-medium whitespace-nowrap text-stone-500; }
   .table td { @apply border-b border-soil-100 px-4 py-3.5 align-top; }
   .table tbody tr { @apply transition-colors hover:bg-soil-50/60; }
   .table tr:last-child td { @apply border-b-0; }

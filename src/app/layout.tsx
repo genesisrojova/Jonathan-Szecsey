@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Funnel_Display, Hanken_Grotesk } from "next/font/google";
+import { cookies } from "next/headers";
+import { THEME_BAR, THEME_COOKIE, type Theme } from "@/lib/theme";
 import "./globals.css";
 
 const text = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-text", display: "swap" });
@@ -12,11 +14,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#1f5e3b", width: "device-width", initialScale: 1, viewportFit: "cover" };
+const getTheme = async (): Promise<Theme> => ((await cookies()).get(THEME_COOKIE)?.value === "dark" ? "dark" : "light");
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export async function generateViewport(): Promise<Viewport> {
+  return { themeColor: THEME_BAR[await getTheme()], width: "device-width", initialScale: 1, viewportFit: "cover" };
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${text.variable} ${display.variable}`}>
+    <html lang="en" data-theme={await getTheme()} className={`${text.variable} ${display.variable}`}>
       <body className="min-h-dvh">{children}</body>
     </html>
   );

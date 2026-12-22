@@ -5,6 +5,8 @@ import { Toolbar } from "@/components/Toolbar";
 import { ENTITIES } from "@/lib/entities";
 import { amountOwed, getYear, loadYear, monthOf, saleStatus } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { SettingField } from "@/components/SettingField";
 import { reminderLink } from "@/lib/email";
 
 export const metadata = { title: "Sales" };
@@ -68,6 +70,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
               ) : (
                 <span className="pill pill-amber">Unpaid {st.days}d</span>
               );
+            const kind = s.kindName ? <span className="pill pill-grey">{s.kindName}</span> : null;
             const open = st.state !== "credit" && st.state !== "paid";
             const reminder = open && c ? reminderLink(c, { ...s, amount: amountOwed(s, d) }, d.settings.legalName) : null;
             const actions = open ? (
@@ -93,7 +96,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                 <span key="c" className="font-medium text-leaf-900">{customer}</span>,
                 <span key="w" className="line-clamp-2">{s.description}{s.invoiceNo ? <span className="text-stone-500"> · #{s.invoiceNo}</span> : null}</span>,
                 money(s.amount),
-                <span key="s" className="flex flex-wrap items-center gap-2">{status}{actions}</span>,
+                <span key="s" className="flex flex-wrap items-center gap-2">{status}{kind}{actions}</span>,
                 <span key="f" className="flex flex-wrap gap-2">{files}</span>,
                 <EditLink key="e" entity="sales" id={s.id} />,
               ],
@@ -103,12 +106,19 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                 title: customer,
                 amount: money(s.amount),
                 lines: [<>{s.description}{s.invoiceNo ? ` · #${s.invoiceNo}` : ""}</>],
-                foot: <>{status}{actions}{files}</>,
+                foot: <>{status}{kind}{actions}{files}</>,
               },
             };
           })}
         />
       )}
+      <SettingsPanel title="Details on your invoices">
+        <SettingField name="legalName" label="Business name" value={d.settings.legalName} />
+        <SettingField name="address" label="Business address" value={d.settings.address} />
+        <SettingField name="phone" label="Phone" value={d.settings.phone} />
+        <SettingField name="email" label="Business email" value={d.settings.email} />
+        <SettingField name="paymentApps" label="Apps used to get paid" value={d.settings.paymentApps} hint="For example Zelle, Venmo, Square. Printed under Ways to pay." />
+      </SettingsPanel>
     </div>
   );
 }

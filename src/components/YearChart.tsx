@@ -21,10 +21,10 @@ export function YearChart({ totalIn, totalOut }: { totalIn: number[]; totalOut: 
     <div className="relative flex flex-col" onPointerLeave={(e) => e.pointerType === "mouse" && setAt(null)}>
       <div className={`pointer-events-none flex min-h-7 items-center gap-4 text-sm text-leaf-100 max-lg:absolute max-lg:inset-x-0 max-lg:-top-2 max-lg:z-10 max-lg:bg-leaf-700 lg:mb-3 ${at == null ? "max-lg:hidden" : ""}`} aria-live="polite">
         {at != null ? <span className="w-8 font-semibold text-white">{MONTHS[at]}</span> : null}
-        {key("bg-leaf-200", at != null ? "In" : "Money in", totalIn)}
+        {key("bg-leaf-200", at != null ? "In" : "Sales", totalIn)}
         {key("bg-wheat-500", at != null ? "Out" : "Money out", totalOut)}
       </div>
-      <div className="relative flex h-31 lg:h-auto lg:min-h-48 lg:flex-1">
+      <div className="relative flex h-23 lg:h-auto lg:min-h-48 lg:flex-1">
         {max === 0 ? (
           <p className="absolute inset-x-0 top-1/3 text-center text-sm text-leaf-200">Each month fills in as sales and expenses are added.</p>
         ) : null}

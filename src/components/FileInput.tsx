@@ -66,7 +66,7 @@ export function FileInput({ name, label, existingId }: { name: string; label: st
         type="file"
         accept="image/*,application/pdf"
         onChange={onChange}
-        className="block w-full cursor-pointer rounded-xl border border-dashed border-soil-300 bg-soil-50 p-3 text-sm text-stone-600 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-leaf-700 file:px-4 file:font-medium file:text-white hover:border-stone-400"
+        className="block w-full cursor-pointer rounded-lg border border-dashed border-soil-300 bg-soil-50 p-2 text-sm text-stone-600 file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-md file:border-0 file:bg-leaf-700 file:px-3 file:font-medium file:text-white hover:border-stone-400"
       />
       <p className="hint">{status || "On a phone you can take a photo straight from the camera. Photos or PDFs, up to 4 MB."}</p>
     </div>

@@ -12,7 +12,7 @@ export async function PriceHelper() {
   if (!items.length) return null;
   return (
     <details className="card mt-6">
-      <summary className="font-display text-[17px] font-semibold text-leaf-900">Price list</summary>
+      <summary className="font-display text-base font-semibold text-leaf-900">Price list</summary>
       <ul className="mt-3 divide-y divide-soil-100 text-sm">
         {items.map((p) => (
           <li key={p.id} className="flex justify-between py-2.5">

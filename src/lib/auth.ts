@@ -47,13 +47,20 @@ export async function currentUser() {
     const { payload } = await jwtVerify(token, secretKey());
     const uid = Number(payload.uid);
     const [user] = await db
-      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, validAfter: schema.users.sessionsValidAfter })
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, validAfter: schema.users.sessionsValidAfter, welcomedAt: schema.users.welcomedAt })
       .from(schema.users)
       .where(eq(schema.users.id, uid));
     if (!user) return null;
     // A password change or reset signs out every older session.
     if (user.validAfter && (payload.iat ?? 0) * 1000 < user.validAfter.getTime()) return null;
-    return { id: user.id, email: user.email, name: user.name };
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      welcomed: !!user.welcomedAt,
+      // Set the first time someone picks a password themselves, so empty means it was given to them.
+      choseOwnPassword: !!user.validAfter,
+    };
   } catch {
     return null;
   }

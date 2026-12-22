@@ -4,7 +4,7 @@ import { Toolbar } from "@/components/Toolbar";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
-import { PERSONAL_PAID_WITH } from "@/lib/constants";
+import { PERSONAL_PAID_WITH, withName } from "@/lib/constants";
 
 export const metadata = { title: "Expenses" };
 
@@ -45,8 +45,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             cells: [
               fmtDate(e.date),
               <span key="v" className="font-medium text-leaf-900">{e.vendor}</span>,
-              e.description ?? "",
-              e.category ?? <span className="pill pill-amber">No category</span>,
+              <span key="w">{e.description}{e.kindName ? <> <span className="pill pill-grey">{e.kindName}</span></> : null}</span>,
+              e.category ? withName(e.category, e.categoryName) : <span className="pill pill-amber">No category</span>,
               e.amount < 0 ? <span key="a">{money(e.amount)} <span className="pill pill-grey">Refund</span></span> : money(e.amount),
               e.paidWith && PERSONAL_PAID_WITH.includes(e.paidWith) ? <span className="pill pill-amber">{e.paidWith}</span> : (e.paidWith ?? ""),
               e.fileId ? <FileLink id={e.fileId} /> : <span className="pill pill-red">Missing</span>,
@@ -57,13 +57,14 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               date: e.date,
               title: e.vendor || e.description || e.category || "Expense",
               amount: money(e.amount),
-              lines: [e.vendor ? e.description : null, [e.category, e.paidWith].filter(Boolean).join(" · ")],
+              lines: [e.vendor ? e.description : null, [withName(e.category, e.categoryName), e.paidWith].filter(Boolean).join(" · ")],
               foot: (
                 <>
                   {e.fileId ? <FileLink id={e.fileId} label="View receipt" /> : <span className="pill pill-red">Missing receipt</span>}
                   {e.category ? null : <span className="pill pill-amber">No category</span>}
                   {e.paidWith && PERSONAL_PAID_WITH.includes(e.paidWith) ? <span className="pill pill-amber">Personal</span> : null}
                   {e.amount < 0 ? <span className="pill pill-grey">Refund</span> : null}
+                  {e.kindName ? <span className="pill pill-grey">{e.kindName}</span> : null}
                 </>
               ),
             },

@@ -4,6 +4,8 @@ import { todayISO } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { DashboardHeader } from "@/components/DashboardTabs";
 import { MonthlyEmail } from "@/components/MonthlyEmail";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { SettingField } from "@/components/SettingField";
 import { AttentionList } from "@/components/AttentionList";
 
 export const metadata = { title: "To-do and email" };
@@ -29,9 +31,8 @@ export default async function DashboardToDo() {
 
         <section className="rounded-2xl bg-soil-50 p-5 sm:p-6">
           <h2>Send by email</h2>
-          <p className="mt-2 mb-4 text-[15px] leading-relaxed text-stone-600">
+          <p className="mt-2 mb-4 text-sm leading-relaxed text-stone-600">
             A month&apos;s summary and receipts, for your bookkeeper or your records.
-            {d.settings.bookkeeperEmail ? null : <> Add the email in <Link href="/settings" className="link">Settings</Link>.</>}
             {" "}For the CPA, use the <Link href="/cpa" className="link">CPA packet</Link>.
           </p>
           <MonthlyEmail
@@ -43,11 +44,14 @@ export default async function DashboardToDo() {
             profit={m.profit}
             businessName={d.settings.legalName ?? "Abundant Harvest LLC"}
           />
+          <SettingsPanel title="Who gets the monthly summary" plain>
+            <SettingField name="bookkeeperEmail" label="Email for monthly summaries" value={d.settings.bookkeeperEmail} type="email" />
+          </SettingsPanel>
         </section>
 
         <section>
           <h2 className="mb-2">Jonathan&apos;s 3 habits</h2>
-          <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:font-semibold marker:text-leaf-700 text-stone-700">
+          <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed marker:font-semibold marker:text-leaf-700 text-stone-700">
             <li><strong>Every purchase:</strong> pay with the business card, tap + Expense, snap the receipt.</li>
             <li><strong>Every Thursday:</strong> add each delivery (+ Sale) and the miles (+ Trip).</li>
             <li><strong>By the 10th:</strong> check last month against the bank and card statements, then email it.</li>
