@@ -32,7 +32,12 @@ export const NAV: NavGroup[] = [
       { href: "/cpa", label: "CPA packet", icon: "cpa" },
     ],
   },
-  { items: [{ href: "/settings", label: "Settings", icon: "settings" }] },
+  {
+    items: [
+      { href: "/playbook", label: "Playbook", icon: "playbook" },
+      { href: "/settings", label: "Settings", icon: "settings" },
+    ],
+  },
 ];
 
 function SignOut({ className }: { className: string }) {
