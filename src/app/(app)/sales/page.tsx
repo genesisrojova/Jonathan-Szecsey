@@ -72,7 +72,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
               );
             const kind = s.kindName ? <span className="pill pill-grey">{s.kindName}</span> : null;
             const open = st.state !== "credit" && st.state !== "paid";
-            const reminder = open && c ? reminderLink(c, { ...s, amount: amountOwed(s, d) }, d.settings.legalName) : null;
+            const reminder = open && c ? reminderLink(c, { ...s, amount: amountOwed(s, d) }) : null;
             const actions = open ? (
               <>
                 <form action={markPaid}>
@@ -113,7 +113,6 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         />
       )}
       <SettingsPanel title="Details on your invoices">
-        <SettingField name="legalName" label="Business name" value={d.settings.legalName} />
         <SettingField name="address" label="Business address" value={d.settings.address} />
         <SettingField name="phone" label="Phone" value={d.settings.phone} />
         <SettingField name="email" label="Business email" value={d.settings.email} />

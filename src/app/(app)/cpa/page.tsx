@@ -4,7 +4,7 @@ import { setChecklistStatus, startChecklistForYear } from "@/app/actions";
 import { PageHeader, Stat, Stats } from "@/components/ui";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { SettingField } from "@/components/SettingField";
-import { CHECKLIST_STATUS } from "@/lib/constants";
+import { BUSINESS_NAME, CHECKLIST_STATUS } from "@/lib/constants";
 import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
 import Link from "next/link";
@@ -49,11 +49,11 @@ export default async function CpaPage() {
         <EmailFiles
           label="Email packet to CPA"
           to={d.settings.cpaEmail}
-          subject={`${d.settings.legalName ?? "Abundant Harvest LLC"}: ${year} tax packet`}
+          subject={`${BUSINESS_NAME}: ${year} tax packet`}
           body={[
             `Hi${d.settings.cpaName ? ` ${d.settings.cpaName}` : ""},`,
             ``,
-            `Attached is the ${year} year-end packet for ${d.settings.legalName ?? "Abundant Harvest LLC"}:`,
+            `Attached is the ${year} year-end packet for ${BUSINESS_NAME}:`,
             `- Excel packet: Schedule F summary, sales, expenses, mileage, equipment, labor and 1099s, customers, sales tax`,
             `- Receipts (zip), named to match the Excel sheets`,
             ``,

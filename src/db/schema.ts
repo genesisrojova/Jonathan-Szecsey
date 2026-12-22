@@ -62,6 +62,7 @@ export const invites = pgTable("invites", {
 /** One row: the business details and the rates the app uses. */
 export const businessInfo = pgTable("business_info", {
   id: integer("id").primaryKey().default(1),
+  /** Not used: the name is fixed as BUSINESS_NAME in lib/constants. */
   legalName: text("legal_name").default("Abundant Harvest LLC"),
   formedOn: date("formed_on"),
   ein: text("ein"),

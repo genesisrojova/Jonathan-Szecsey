@@ -299,7 +299,7 @@ export async function saveSalesTaxFiling(form: FormData) {
 // ---------- settings ----------
 
 const SETTINGS_TEXT = [
-  "legalName", "ein", "address", "phone", "email", "salesTaxNumber", "gateCardNumber", "bankName",
+  "ein", "address", "phone", "email", "salesTaxNumber", "gateCardNumber", "bankName",
   "checkingLast4", "cardLast4", "paymentApps", "cpaName", "cpaFirm", "cpaPhone", "cpaEmail", "cpaContactOk", "pastPenalties", "bookkeeperEmail",
 ] as const;
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { checks, getYear, loadYear, monthlySummary } from "@/lib/reports";
+import { BUSINESS_NAME } from "@/lib/constants";
 import { todayISO } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { DashboardHeader } from "@/components/DashboardTabs";
@@ -42,7 +43,7 @@ export default async function DashboardToDo() {
             totalIn={m.totalIn}
             totalOut={m.totalOut}
             profit={m.profit}
-            businessName={d.settings.legalName ?? "Abundant Harvest LLC"}
+            businessName={BUSINESS_NAME}
           />
           <SettingsPanel title="Who gets the monthly summary" plain>
             <SettingField name="bookkeeperEmail" label="Email for monthly summaries" value={d.settings.bookkeeperEmail} type="email" />
