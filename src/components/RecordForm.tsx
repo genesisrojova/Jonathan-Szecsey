@@ -2,8 +2,9 @@
 
 import { startTransition, useActionState, useRef, useState } from "react";
 import Link from "next/link";
-import { addCustomerFromSale, saveEntity, type FormState } from "@/app/actions";
+import { saveCustomerFromSale, saveEntity, type FormState } from "@/app/actions";
 import { ENTITIES, type EntityKey, type Field } from "@/lib/entities";
+import type { CustomerRecord } from "@/lib/records";
 import { CUSTOMER_PREFIX, CustomerPicker, NEW_CUSTOMER } from "./CustomerPicker";
 import { FormField } from "./FormField";
 import { SaleLines, type PriceOption, type LineDraft } from "./SaleLines";
@@ -18,6 +19,7 @@ export function RecordForm({
   back,
   defaults,
   priceList,
+  customers: customerList = [],
   lines,
 }: {
   entity: EntityKey;
@@ -29,6 +31,7 @@ export function RecordForm({
   defaults?: Record<string, string>;
   /** Sales only: the price list and the sale's saved item lines. */
   priceList?: PriceOption[];
+  customers?: CustomerRecord[];
   lines?: LineDraft[];
 }) {
   const def = ENTITIES[entity];
@@ -37,26 +40,30 @@ export function RecordForm({
   const id = record?.id as number | undefined;
   const kindField = def.fields.find((f) => f.name === "kind" && f.virtual);
 
-  // The customer on a sale, and the new one being added inside the form.
+  // The customer on a sale, and the details added or changed inside the form.
   const [customerId, setCustomerId] = useState(record?.customerId == null ? "" : String(record.customerId));
-  const [added, setAdded] = useState<Option[]>([]);
+  const [savedCustomers, setSavedCustomers] = useState<CustomerRecord[]>([]);
+  const [justSaved, setJustSaved] = useState(false);
+  const [customerEdited, setCustomerEdited] = useState(false);
   const [customerError, setCustomerError] = useState<string>();
   const [savingCustomer, setSavingCustomer] = useState(false);
-  const customers = [...refs.customers, ...added.filter((a) => !refs.customers.some((c) => c.id === a.id))];
+  const customers = [...customerList.filter((c) => !savedCustomers.some((s) => s.id === c.id)), ...savedCustomers].sort((a, b) => a.name.localeCompare(b.name));
 
-  /** Saves the new customer and picks them on the sale. Returns their id, or null if something needs fixing. */
+  /** Saves the customer details and keeps them picked on the sale. Returns their id, or null if something needs fixing. */
   async function saveCustomer() {
     const data = new FormData();
     for (const [k, v] of new FormData(form.current!)) if (k.startsWith(CUSTOMER_PREFIX)) data.append(k.slice(CUSTOMER_PREFIX.length), v);
     setSavingCustomer(true);
     setCustomerError(undefined);
     try {
-      const result = await addCustomerFromSale(data);
+      const result = await saveCustomerFromSale(customerId === NEW_CUSTOMER ? null : Number(customerId), data);
       if ("error" in result) {
         setCustomerError(result.error);
         return null;
       }
-      setAdded((a) => [...a, result]);
+      setSavedCustomers((list) => [...list.filter((c) => c.id !== result.id), result]);
+      setCustomerEdited(false);
+      setJustSaved(true);
       setCustomerId(String(result.id));
       return result.id;
     } catch {
@@ -71,12 +78,12 @@ export function RecordForm({
     // Submit by hand so the form keeps what was typed if the server sends back an error.
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    if (data.get("customerId") === NEW_CUSTOMER) {
-      const newId = await saveCustomer();
-      if (newId == null) return;
-      data.set("customerId", String(newId));
-      for (const k of [...data.keys()]) if (k.startsWith(CUSTOMER_PREFIX)) data.delete(k);
+    if (customerId === NEW_CUSTOMER || customerEdited) {
+      const savedId = await saveCustomer();
+      if (savedId == null) return;
+      data.set("customerId", String(savedId));
     }
+    for (const k of [...data.keys()]) if (k.startsWith(CUSTOMER_PREFIX)) data.delete(k);
     startTransition(() => action(data));
   }
 
@@ -102,16 +109,20 @@ export function RecordForm({
             return (
               <CustomerPicker
                 key={f.name}
-                options={customers}
+                customers={customers}
                 value={customerId}
                 onChange={(v) => {
                   setCustomerId(v);
                   setCustomerError(undefined);
+                  setCustomerEdited(false);
+                  setJustSaved(false);
                 }}
+                edited={customerEdited}
+                onEdit={setCustomerEdited}
                 onSave={saveCustomer}
                 saving={savingCustomer}
                 error={customerError}
-                added={added.find((a) => String(a.id) === customerId)?.name}
+                justSaved={justSaved}
               />
             );
           }

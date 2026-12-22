@@ -11,7 +11,7 @@ import { createSession, destroySession, requireUser, restartSessions } from "@/l
 import { appUrl, emailConfigured, sendEmail } from "@/lib/mailer";
 import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
-import { saveRecord, deleteRecord } from "@/lib/records";
+import { saveRecord, deleteRecord, getRecord, type CustomerRecord } from "@/lib/records";
 import { todayISO } from "@/lib/format";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { getYear } from "@/lib/reports";
@@ -226,18 +226,18 @@ export async function saveEntity(_: FormState, form: FormData): Promise<FormStat
   redirect(back.startsWith("/") && !back.startsWith("//") ? back : def.listPath);
 }
 
-/** "Add a new customer" inside the sale form: saves the customer to the list and hands back the id to pick. */
-export async function addCustomerFromSale(form: FormData): Promise<{ error: string } | { id: number; name: string }> {
+/** The customer part of the sale form: adds a new customer, or saves changes to the one picked, and hands back the saved details. */
+export async function saveCustomerFromSale(id: number | null, form: FormData): Promise<{ error: string } | CustomerRecord> {
   await requireUser();
   const name = str(form, "name");
-  if (name) {
+  if (name && !id) {
     const [same] = await db.select({ name: schema.customers.name }).from(schema.customers).where(sql`lower(trim(${schema.customers.name})) = ${name.toLowerCase()}`);
     if (same) return { error: `${same.name} is already on your customer list. Pick them from the list instead.` };
   }
-  const result = await saveRecord("customers", null, form);
+  const result = await saveRecord("customers", id, form);
   if (!result.ok) return { error: result.error };
   revalidatePath("/customers");
-  return { id: result.id, name };
+  return (await getRecord("customers", result.id)) as CustomerRecord;
 }
 
 export async function deleteEntity(form: FormData) {
