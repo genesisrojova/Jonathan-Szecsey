@@ -45,22 +45,21 @@ export default async function Dashboard() {
       <section className="-mx-4 grid gap-3 bg-leaf-700 px-4 pt-4 pb-3 text-white sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-6 lg:gap-6 xl:grid-cols-[1fr_1.35fr] xl:gap-12 lg:rounded-2xl lg:p-6">
         <div className="flex flex-col justify-between gap-4">
           <div>
-            <h2 className="text-sm font-medium text-leaf-100!">{m.yearProfit < 0 ? "Loss" : "Profit"} in {year}</h2>
-            <div className="mt-1 text-[34px] leading-none font-semibold tracking-[-0.03em] sm:text-[40px]"><Money value={money(m.yearProfit)} /></div>
-          </div>
-          <div>
-            <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-3 lg:pt-4">
-              <Figure label="Sales" value={money(m.yearIn)} dot="bg-leaf-200" />
-              <Figure label="Money out" value={money(m.yearOut)} dot="bg-wheat-500" />
-              <Figure label="Tax set-aside" value={money(m.yearSetAside)} dot="bg-sky-200" />
-            </div>
-            {/* Of the sales above: what has come in and what customers still owe. */}
-            <Link href="/sales" className="mt-2.5 flex flex-wrap gap-x-4 rounded-lg bg-white/10 px-3 py-2 text-[13px] text-leaf-100 hover:bg-white/15 sm:text-sm">
+            <h2 className="text-sm font-medium text-leaf-100!">Sales in {year}</h2>
+            <div className="mt-1 text-[34px] leading-none font-semibold tracking-[-0.03em] sm:text-[40px]"><Money value={money(m.yearIn)} /></div>
+            {/* Of those sales: what has come in and what customers still owe. */}
+            <Link href="/sales" className="mt-3 flex flex-wrap gap-x-4 rounded-lg bg-white/10 px-3 py-2 text-[13px] text-leaf-100 hover:bg-white/15 sm:text-sm">
               <span>Paid so far <strong className="font-semibold text-white tabular-nums">{money(salesPaid(d))}</strong></span>
               <span>Still owed <strong className="font-semibold text-white tabular-nums">{money(c.unpaidAmount)}</strong></span>
             </Link>
+          </div>
+          <div>
+            <div className="grid grid-cols-2 gap-3 border-t border-white/15 pt-3 lg:pt-4">
+              <Figure label="Money out" value={money(m.yearOut)} dot="bg-wheat-500" />
+              <Figure label="Tax set-aside" value={money(m.yearSetAside)} dot="bg-sky-200" />
+            </div>
             <p className="mt-3 hidden text-[13px] leading-relaxed text-leaf-200 lg:block">
-              Money out includes mileage and paid help. The set-aside is {pct(m.setAsideRate)} of profit, a rough guess to move to savings.
+              Money out includes mileage and paid help. The set-aside is {pct(m.setAsideRate)} of sales minus money out, a rough guess to move to savings.
             </p>
           </div>
         </div>

@@ -246,6 +246,11 @@ export async function deleteRecord(key: EntityKey, id: number) {
   }
 }
 
+export type CustomerRecord = typeof schema.customers.$inferSelect;
+
+/** Every customer with all their details, for the sale form. */
+export const allCustomers = () => db.select().from(schema.customers).orderBy(schema.customers.name);
+
 export async function refOptions() {
   const [customers, workers] = await Promise.all([
     db.select({ id: schema.customers.id, name: schema.customers.name }).from(schema.customers).orderBy(schema.customers.name),
