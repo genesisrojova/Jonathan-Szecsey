@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Art, type ArtName } from "./Art";
 import { Icon } from "./Icon";
 import { deleteEntity } from "@/app/actions";
 import { MONTHS } from "@/lib/constants";
 
-export function PageHeader({ title, intro, actions, art, back }: { title: string; intro?: string; actions?: React.ReactNode; art?: ArtName; back?: { href: string; label: string } }) {
+export function PageHeader({ title, intro, actions, back }: { title: string; intro?: string; actions?: React.ReactNode; back?: { href: string; label: string } }) {
   // "Sales 2027" shows the year in a quieter color.
   const m = title.match(/^(.*\S)\s+(\d{4})$/);
   return (
@@ -16,15 +15,12 @@ export function PageHeader({ title, intro, actions, art, back }: { title: string
         </Link>
       ) : null}
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center justify-between gap-4 md:justify-start md:gap-6">
-          {art ? <Art name={art} eager className="order-last h-20 w-20 self-start md:order-first md:h-24 md:w-24 md:self-center" /> : null}
-          <div className="min-w-0">
+        <div className="min-w-0">
             <h1>
               {m ? m[1] : title}
               {m ? <span className="text-stone-400"> {m[2]}</span> : null}
             </h1>
             {intro && <p className="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-pretty text-stone-600">{intro}</p>}
-          </div>
         </div>
         {actions && <div className="no-print flex shrink-0 flex-wrap gap-2 max-md:[&>*]:flex-1 md:flex-nowrap">{actions}</div>}
       </div>
@@ -91,11 +87,10 @@ export function Stat({ label, value, tone, note }: { label: string; value: strin
   );
 }
 
-export function Empty({ children, art = "greens" }: { children: React.ReactNode; art?: ArtName }) {
+export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-2xl bg-soil-50 px-6 py-12 text-center">
-      <Art name={art} className="h-28 w-28" />
-      <p className="mt-4 max-w-[36ch] text-[15px] leading-relaxed text-pretty text-stone-600">{children}</p>
+      <p className="max-w-[36ch] text-[15px] leading-relaxed text-pretty text-stone-600">{children}</p>
     </div>
   );
 }

@@ -15,7 +15,6 @@ export default async function LaborPage() {
     <div className="space-y-8">
       <div>
         <PageHeader
-          art="farmer"
           title={`Paid help ${d.year}`}
           intro={`${ENTITIES.labor.intro} ${ENTITIES.workers.intro} Anyone paid ${money(d.settings.threshold1099)} or more in the year needs a 1099-NEC by January 31.`}
           actions={

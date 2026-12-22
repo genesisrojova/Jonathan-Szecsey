@@ -4,7 +4,6 @@ import { todayISO } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { DashboardHeader } from "@/components/DashboardTabs";
 import { MonthlyEmail } from "@/components/MonthlyEmail";
-import { Art } from "@/components/Art";
 import { AttentionList } from "@/components/AttentionList";
 
 export const metadata = { title: "To-do and email" };
@@ -29,10 +28,7 @@ export default async function DashboardToDo() {
         </section>
 
         <section className="rounded-2xl bg-soil-50 p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <Art name="envelope" className="h-12 w-12" />
-            <h2>Send by email</h2>
-          </div>
+          <h2>Send by email</h2>
           <p className="mt-2 mb-4 text-[15px] leading-relaxed text-stone-600">
             A month&apos;s summary and receipts, for your bookkeeper or your records.
             {d.settings.bookkeeperEmail ? null : <> Add the email in <Link href="/settings" className="link">Settings</Link>.</>}
@@ -50,10 +46,7 @@ export default async function DashboardToDo() {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center gap-3">
-            <Art name="rooster" className="h-12 w-12" />
-            <h2>Jonathan&apos;s 3 habits</h2>
-          </div>
+          <h2 className="mb-2">Jonathan&apos;s 3 habits</h2>
           <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:font-semibold marker:text-leaf-700 text-stone-700">
             <li><strong>Every purchase:</strong> pay with the business card, tap + Expense, snap the receipt.</li>
             <li><strong>Every Thursday:</strong> add each delivery (+ Sale) and the miles (+ Trip).</li>
