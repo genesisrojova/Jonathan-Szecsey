@@ -64,7 +64,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div>
         <ActionForm action={saveSettings} submit="Save business info" className="space-y-8">
           <Section title="The business">
-            <SettingField name="legalName" label="Legal name" value={s.legalName} hint="As registered with the Georgia Secretary of State" />
             <SettingField name="formedOn" label="Date the LLC was formed" value={s.formedOn} type="date" />
             <SettingField name="ein" label="EIN (federal tax ID)" value={s.ein} hint="From the IRS EIN letter (CP 575)" />
             <SettingField name="address" label="Business address" value={s.address} />

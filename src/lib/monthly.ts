@@ -6,7 +6,7 @@ import { buildMonthWorkbook } from "./export";
 import { buildReceiptsZip } from "./receipts-zip";
 import { receiptFileNames } from "@/app/export/receipts/names";
 import { emailConfigured, sendEmail, type MailAttachment } from "./mailer";
-import { MONTHS } from "./constants";
+import { BUSINESS_NAME, MONTHS } from "./constants";
 import { findEmail } from "./email";
 import { todayISO } from "./format";
 
@@ -40,7 +40,7 @@ export async function sendMonthlySummary(year: number, month: number) {
   const names = await receiptFileNames(d);
   const xlsx = await buildMonthWorkbook(d, i, new Map([...names].map(([id, v]) => [id, v.zipName])));
   const zip = await buildReceiptsZip(d, month);
-  const biz = settings.legalName ?? "Abundant Harvest LLC";
+  const biz = BUSINESS_NAME;
   const attachments: MailAttachment[] = [{ filename: `Abundant-Harvest-${MONTHS[i]}-${year}.xlsx`, content: Buffer.from(xlsx) }];
   const zipFits = zip.bytes.byteLength <= MAX_ZIP_BYTES;
   if (zipFits && zip.count) attachments.push({ filename: `Abundant-Harvest-Receipts-${monthKey(year, month)}.zip`, content: zip.bytes });

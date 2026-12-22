@@ -1,7 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { cpaPacket, customerTotals, monthlySummary, salesTaxSummary, workerTotals, type YearData } from "./reports";
-import { MONTHS, EXPENSE_CATEGORIES, EXPENSE_KINDS, SALE_KINDS, withName } from "./constants";
+import { BUSINESS_NAME, MONTHS, EXPENSE_CATEGORIES, EXPENSE_KINDS, SALE_KINDS, withName } from "./constants";
 
 const MONEY = '"$"#,##0.00';
 
@@ -112,12 +112,12 @@ export async function buildCpaWorkbook(d: YearData, fileNames: Map<number, strin
     if (opts?.fill) row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0EEDD" } };
     return row;
   };
-  add([`${s.legalName ?? "Abundant Harvest LLC"} - CPA packet for tax year ${d.year}`], { bold: true });
+  add([`${BUSINESS_NAME} - CPA packet for tax year ${d.year}`], { bold: true });
   add([`Prepared ${new Date().toISOString().slice(0, 10)}. Not tax advice: the CPA confirms every tax rule.`]);
   add([]);
   add(["BUSINESS"], { bold: true, fill: true });
   const info: [string, string | null | undefined][] = [
-    ["Legal name", s.legalName], ["Date the LLC was formed", s.formedOn], ["EIN", s.ein], ["Address", s.address],
+    ["Legal name", BUSINESS_NAME], ["Date the LLC was formed", s.formedOn], ["EIN", s.ein], ["Address", s.address],
     ["Georgia sales tax number", s.salesTaxNumber], ["Sales tax filing frequency", s.salesTaxFrequency],
     ["GATE card number", s.gateCardNumber], ["GATE card expires", s.gateCardExpires], ["Business bank", s.bankName],
     ["Checking (last 4)", s.checkingLast4], ["Business card (last 4)", s.cardLast4], ["Apps used to get paid", s.paymentApps],
@@ -219,7 +219,7 @@ export async function buildMonthWorkbook(d: YearData, month: number, fileNames: 
     if (opts?.money) row.getCell(2).numFmt = MONEY;
     if (opts?.fill) row.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE0EEDD" } };
   };
-  add([`${d.settings.legalName ?? "Abundant Harvest LLC"} - ${label} summary`], { bold: true });
+  add([`${BUSINESS_NAME} - ${label} summary`], { bold: true });
   add([`Prepared ${new Date().toISOString().slice(0, 10)}`]);
   add([]);
   add(["MONEY IN", ""], { bold: true, fill: true });

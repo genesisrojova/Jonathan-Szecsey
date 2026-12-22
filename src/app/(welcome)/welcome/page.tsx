@@ -107,7 +107,6 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
                 {step === 3 ? (
                   <>
-                    <SettingField name="legalName" label="Business name" value={s.legalName} hint="As registered with Georgia." />
                     <SettingField name="phone" label="Phone" value={s.phone} />
                     <SettingField name="address" label="Business address" value={s.address} />
                     <SettingField name="email" label="Business email" value={s.email} />
