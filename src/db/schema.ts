@@ -36,6 +36,37 @@ export const users = pgTable("users", {
   sessionsValidAfter: timestamp("sessions_valid_after", { withTimezone: true }),
   /** When this person finished (or skipped) the first-time setup. Empty = show it after sign-in. */
   welcomedAt: timestamp("welcomed_at", { withTimezone: true }),
+  /** Two-step sign-in (lib/two-step.ts). The authenticator app's key, encrypted. Set = a new device needs a code. */
+  totpSecret: text("totp_secret"),
+  /** A key shown during setup but not confirmed with a code yet. It protects nothing until it moves to totp_secret. */
+  totpPending: text("totp_pending"),
+  totpPendingAt: timestamp("totp_pending_at", { withTimezone: true }),
+  /** The 30-second step of the last accepted code, so a code can't be used twice. */
+  totpLastStep: integer("totp_last_step"),
+  /** Wrong codes in a row, and when guessing opens again. */
+  codeFails: integer("code_fails").default(0).notNull(),
+  codeLockedUntil: timestamp("code_locked_until", { withTimezone: true }),
+  ...stamps,
+});
+
+/** Phones and computers that already gave a code, so they aren't asked again. Only a hash of the cookie is stored. */
+export const trustedDevices = pgTable("trusted_devices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  /** "iPhone, Safari" */
+  label: text("label").notNull(),
+  lastSignIn: timestamp("last_sign_in", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  ...stamps,
+});
+
+/** One-time codes for signing in without the phone. Only hashes are stored. */
+export const backupCodes = pgTable("backup_codes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  codeHash: text("code_hash").notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
   ...stamps,
 });
 

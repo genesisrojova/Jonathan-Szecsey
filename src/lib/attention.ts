@@ -6,11 +6,12 @@ const n = (count: number, one: string, many: string) => `${count} ${count === 1 
 export type AttentionItem = { href: string; text: string; tone: "red" | "amber" | "grey" };
 
 /** The dashboard's "Needs attention" list, most urgent (red) first. */
-export function attentionItems(c: ReturnType<typeof checks>): AttentionItem[] {
+export function attentionItems(c: ReturnType<typeof checks>, twoStep: boolean): AttentionItem[] {
   const items = [
     c.overdueCount ? { href: "/sales?show=unpaid", text: n(c.overdueCount, "invoice past its due date", "invoices past their due date"), tone: "red" } : null,
     c.st5Missing ? { href: "/customers", text: n(c.st5Missing, "restaurant missing an ST-5 certificate", "restaurants missing an ST-5 certificate"), tone: "red" } : null,
     c.workersNo1099Info ? { href: "/labor", text: n(c.workersNo1099Info, "worker needs a 1099 but has no W-9", "workers need a 1099 but have no W-9"), tone: "red" } : null,
+    twoStep ? null : { href: "/settings#two-step", text: "Protect your login: ask for a code on new devices", tone: "amber" },
     c.unpaidCount ? { href: "/sales?show=unpaid", text: `${n(c.unpaidCount, "unpaid invoice", "unpaid invoices")} (${money(c.unpaidAmount)})`, tone: "amber" } : null,
     c.missingReceipts ? { href: "/expenses?show=missing", text: n(c.missingReceipts, "expense missing a receipt", "expenses missing a receipt"), tone: "amber" } : null,
     c.unknownCustomer ? { href: "/sales", text: n(c.unknownCustomer, "sale with no customer picked", "sales with no customer picked"), tone: "amber" } : null,

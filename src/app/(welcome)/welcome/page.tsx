@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { MileageRates } from "@/components/MileageRates";
 import { RecoveryCode } from "@/components/RecoveryCode";
 import { SettingField } from "@/components/SettingField";
+import { TwoStep } from "@/components/TwoStep";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { SALES_TAX_FREQUENCY } from "@/lib/constants";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 
 const STEPS = [
   { title: "Your password", intro: "Make sure only you can get in, and that you can get back in if you forget." },
+  { title: "Two-step sign-in", intro: "A second lock on your books, so a password alone doesn't let anyone in." },
   { title: "Your business", intro: "This goes on every invoice the app makes for you." },
   { title: "Taxes and your CPA", intro: "Leave empty what you don't know yet. You can add it later in Settings." },
   { title: "Mileage rate", intro: "The app multiplies your miles by the IRS rate to work out your deduction." },
@@ -41,7 +43,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const nav = (
     <div className="flex flex-wrap items-center gap-3 border-t border-soil-200 pt-5">
       {step > 1 ? <Link href={`/welcome?step=${step - 1}`} className="btn-secondary">Back</Link> : null}
-      {step === 2 || step === 3 ? (
+      {step === 3 || step === 4 || (step === 2 && !me.twoStep) ? (
         <Link href={next} className="link text-sm">Skip this step</Link>
       ) : step < STEPS.length ? (
         <Link href={next} className="btn">Next</Link>
@@ -97,11 +99,13 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             </>
           ) : null}
 
-          {step === 2 || step === 3 ? (
+          {step === 2 ? <TwoStep userId={me.id} on={me.twoStep} /> : null}
+
+          {step === 3 || step === 4 ? (
             <ActionForm action={saveSettings} submit="Save and continue" className="space-y-5">
               <input type="hidden" name="__next" value={next} />
               <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
-                {step === 2 ? (
+                {step === 3 ? (
                   <>
                     <SettingField name="legalName" label="Business name" value={s.legalName} hint="As registered with Georgia." />
                     <SettingField name="phone" label="Phone" value={s.phone} />
@@ -122,9 +126,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             </ActionForm>
           ) : null}
 
-          {step === 4 ? <MileageRates rates={rates} /> : null}
+          {step === 5 ? <MileageRates rates={rates} /> : null}
 
-          {step === 5 ? (
+          {step === 6 ? (
             <ul className="divide-y divide-soil-100">
               {[
                 { icon: "customers", label: "Customers", count: counts?.customers ?? 0, href: `/new/customers?back=${back}`, add: "Add a customer" },

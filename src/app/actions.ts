@@ -7,7 +7,8 @@ import { revalidatePath } from "next/cache";
 import { TransactionRollbackError, and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createHash, randomBytes } from "node:crypto";
-import { createSession, destroySession, requireUser, restartSessions } from "@/lib/auth";
+import { clearPendingSignIn, createSession, destroySession, endSessions, pendingSignIn, requireUser, restartSessions, signIn } from "@/lib/auth";
+import { checkCode, confirmSetup, forgetDevices, newBackupCodes, newSetup, rememberDevice, removeTwoStep } from "@/lib/two-step";
 import { appUrl, emailConfigured, sendEmail } from "@/lib/mailer";
 import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
@@ -32,8 +33,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
   const ok = user ? await bcrypt.compare(password, user.passwordHash) : await bcrypt.compare(password, "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   if (!user || !ok) return { error: "That email and password don't match." };
-  await createSession(user.id);
-  redirect("/");
+  redirect(await signIn(user.id));
 }
 
 export async function logout() {
@@ -94,12 +94,14 @@ export async function finishWelcome() {
 }
 
 export async function addUser(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  const me = await requireUser();
   const email = str(form, "email").toLowerCase();
   const name = str(form, "name");
   const password = str(form, "password");
   if (!email.includes("@") || !name) return { error: "Enter a name and an email." };
   if (password.length < 10) return { error: "Use a password of at least 10 characters." };
+  // Your own password needs the current one first (changePassword), so an unlocked phone isn't enough to turn off two-step sign-in.
+  if (email === me.email) return { error: "That is your own login. Use Change my password below." };
   const hash = await bcrypt.hash(password, 12);
   await db
     .insert(schema.users)
@@ -166,8 +168,75 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   if (!row || row.usedAt || row.expiresAt < new Date()) return { error: "This link has expired or was already used. Ask for a new one." };
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), updatedAt: new Date() }).where(eq(schema.users.id, row.userId));
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, row.userId));
-  await restartSessions(row.userId);
-  redirect("/");
+  await endSessions(row.userId);
+  // A new password alone doesn't get a new device in: it still needs the code.
+  redirect(await signIn(row.userId));
+}
+
+// ---------- two-step sign-in ----------
+
+/** The code page: finishes a sign-in on a new device with the authenticator app's code or a backup code. */
+export async function checkSignInCode(_: FormState, form: FormData): Promise<FormState> {
+  const pending = await pendingSignIn();
+  if (!pending) return { error: "This took too long. Go back and sign in again." };
+  const result = await checkCode(pending.userId, str(form, "code"));
+  if (!result.ok) return { error: result.error };
+  if (form.get("remember") === "on") await rememberDevice(pending.userId);
+  await clearPendingSignIn();
+  await createSession(pending.userId);
+  redirect(result.backup ? "/settings?backup=1#two-step" : pending.next);
+}
+
+async function passwordIsRight(userId: number, password: string) {
+  const [user] = await db.select({ hash: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, userId));
+  return !!user && (await bcrypt.compare(password, user.hash));
+}
+
+export type TwoStepState = { error?: string; setup?: { key: string; link: string; qr: string }; codes?: string[]; off?: boolean } | undefined;
+
+/** Setup, step 1: shows the key to add to the authenticator app. Nothing changes until a code from the app is confirmed. */
+export async function startTwoStep(_: TwoStepState, form: FormData): Promise<TwoStepState> {
+  const me = await requireUser();
+  if (!(await passwordIsRight(me.id, str(form, "password")))) return { error: "That password is wrong." };
+  return { setup: await newSetup(me.id, me.email) };
+}
+
+/** Setup, step 2: a right code turns it on, or moves it to a new phone. This device is remembered and every other one is asked again. */
+export async function confirmTwoStep(_: TwoStepState, form: FormData): Promise<TwoStepState> {
+  const me = await requireUser();
+  const error = await confirmSetup(me.id, str(form, "code"));
+  if (error) return { error };
+  await forgetDevices(me.id);
+  await rememberDevice(me.id);
+  await restartSessions(me.id);
+  const codes = await newBackupCodes(me.id);
+  revalidatePath("/", "layout");
+  return { codes };
+}
+
+export async function turnOffTwoStep(_: TwoStepState, form: FormData): Promise<TwoStepState> {
+  const me = await requireUser();
+  if (!(await passwordIsRight(me.id, str(form, "password")))) return { error: "That password is wrong." };
+  await removeTwoStep(me.id);
+  await restartSessions(me.id);
+  revalidatePath("/", "layout");
+  return { off: true };
+}
+
+export async function replaceBackupCodes(_: TwoStepState, form: FormData): Promise<TwoStepState> {
+  const me = await requireUser();
+  if (!me.twoStep) return { error: "Turn on two-step sign-in first." };
+  if (!(await passwordIsRight(me.id, str(form, "password")))) return { error: "That password is wrong." };
+  const codes = await newBackupCodes(me.id);
+  revalidatePath("/settings");
+  return { codes };
+}
+
+/** Signs a remembered phone or computer out. It needs a code to come back. */
+export async function forgetDevice(form: FormData) {
+  const me = await requireUser();
+  await forgetDevices(me.id, Number(form.get("id")));
+  revalidatePath("/settings");
 }
 
 /** 20 letters and digits in 5 groups, like K7QF-2M9X-P4LR-W8NT-C3HV. */
@@ -197,8 +266,8 @@ export async function recoverWithCode(_: FormState, form: FormData): Promise<For
   if (!user || !ok) return { error: "That email and recovery code don't match." };
   // The code works once. Make a new one in Settings afterwards.
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), recoveryCodeHash: null, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
-  await restartSessions(user.id);
-  redirect("/settings?recovered=1");
+  await endSessions(user.id);
+  redirect(await signIn(user.id, "/settings?recovered=1"));
 }
 
 export async function removeUser(form: FormData) {

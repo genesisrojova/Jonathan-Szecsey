@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { checks, getYear, loadYear, monthlySummary } from "@/lib/reports";
+import { requireUser } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { DashboardHeader } from "@/components/DashboardTabs";
@@ -11,10 +12,11 @@ import { AttentionList } from "@/components/AttentionList";
 export const metadata = { title: "To-do and email" };
 
 export default async function DashboardToDo() {
+  const me = await requireUser();
   const year = await getYear();
   const d = await loadYear(year);
   const m = monthlySummary(d);
-  const todo = attentionItems(checks(d));
+  const todo = attentionItems(checks(d), me.twoStep);
   // Default to last month when viewing this year.
   const [ty, tm] = todayISO().split("-").map(Number);
   const defaultMonth = year === ty ? Math.max(0, tm - 2) : year < ty ? 11 : 0;
