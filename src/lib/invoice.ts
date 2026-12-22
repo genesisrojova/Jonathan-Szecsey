@@ -6,6 +6,7 @@ import { getSettings } from "./reports";
 import { getSaleLines, lineTotal } from "./records";
 import { fmtDate, money, todayISO } from "./format";
 import { findEmail } from "./email";
+import { BUSINESS_NAME } from "./constants";
 
 export async function loadInvoice(id: number) {
   const [sale] = await db.select().from(schema.sales).where(eq(schema.sales.id, id));
@@ -85,8 +86,8 @@ export async function buildInvoicePdf(inv: Invoice) {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  pdf.setTitle(`${s.legalName ?? "Abundant Harvest LLC"} ${invoiceTitle(inv)}`);
-  pdf.setAuthor(s.legalName ?? "Abundant Harvest LLC");
+  pdf.setTitle(`${BUSINESS_NAME} ${invoiceTitle(inv)}`);
+  pdf.setAuthor(BUSINESS_NAME);
 
   const W = 612;
   const H = 792;
@@ -108,7 +109,7 @@ export async function buildInvoicePdf(inv: Invoice) {
   };
 
   // Header: business on the left, title on the right
-  text(s.legalName ?? "Abundant Harvest LLC", M, y, { size: 18, f: bold, color: GREEN });
+  text(BUSINESS_NAME, M, y, { size: 18, f: bold, color: GREEN });
   text(credit ? "CREDIT" : "INVOICE", W - M, y, { size: 18, f: bold, color: GREEN, right: true });
   y -= 18;
   for (const l of [s.address, s.phone, s.email].filter(Boolean) as string[]) {

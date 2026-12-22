@@ -1,5 +1,6 @@
 import { EmailFiles } from "./EmailFiles";
 import { amountDue, creditsTotal, customerEmail, invoiceFileName, invoiceTitle, isCreditSale, loadInvoice } from "@/lib/invoice";
+import { BUSINESS_NAME } from "@/lib/constants";
 import { fmtDate, money } from "@/lib/format";
 
 /** On a sale's edit page: open, download or email the invoice PDF. */
@@ -7,7 +8,7 @@ export async function InvoiceCard({ id }: { id: number }) {
   const inv = await loadInvoice(id);
   if (!inv) return null;
   const { sale, customer, settings } = inv;
-  const biz = settings.legalName ?? "Abundant Harvest LLC";
+  const biz = BUSINESS_NAME;
   const title = invoiceTitle(inv);
   const credit = isCreditSale(sale);
   const body = [

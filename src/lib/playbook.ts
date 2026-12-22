@@ -98,7 +98,7 @@ export const PLAYBOOK: PlaybookTopic[] = [
       "Short on an item at delivery? Open the sale, lower the quantity and save. You don't need a credit for that.",
       "Changing a price in your price list does not change sales you already saved.",
       "For a farm stand or an event, change Type to Other and type your own name for it. It counts as a sale.",
-      "The business name, address and ways to pay printed on your invoices are at the bottom of the Sales page, under Details on your invoices.",
+      "The address, phone, email and ways to pay printed on your invoices are at the bottom of the Sales page, under Details on your invoices.",
     ],
   },
   {
@@ -288,7 +288,7 @@ export const PLAYBOOK: PlaybookTopic[] = [
     when: "Once at the start, then when something changes.",
     open: { href: "/settings", label: "Open Settings" },
     steps: [
-      { title: "Fill in your business details", text: "Your legal name, address, phone and email. Your EIN and GATE card number go here too.", shot: "settings-1" },
+      { title: "Fill in your business details", text: "Your business address, phone and email. Your EIN and GATE card number go here too.", shot: "settings-1" },
       { title: "Add your CPA", text: "Their name and email fill in the CPA packet for you.", shot: "settings-2" },
       { title: "Check the rates with your CPA", text: "The app uses these for the tax set-aside and the 1099 limit. They are starting guesses until your CPA confirms them. Tap Save business info when you are done.", shot: "settings-3" },
       { title: "Set your password and recovery code", text: "Change the password you were given to your own. Then make a recovery code and keep it somewhere safe, in case you forget the password.", shot: "settings-4" },

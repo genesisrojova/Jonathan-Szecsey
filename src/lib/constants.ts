@@ -1,3 +1,6 @@
+/** The app is made for this one business, so its name is fixed and there is no field to change it. */
+export const BUSINESS_NAME = "Abundant Harvest LLC";
+
 // Lists copied from the workbook's Categories tab. Schedule F line numbers follow IRS Schedule F.
 
 export const INCOME_CATEGORIES = [
