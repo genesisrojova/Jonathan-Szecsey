@@ -13,6 +13,7 @@ import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
 import { saveRecord, deleteRecord } from "@/lib/records";
 import { todayISO } from "@/lib/format";
+import { getYear } from "@/lib/reports";
 import { CHECKLIST_STATUS, DEADLINE_STATUS, SALES_TAX_FREQUENCY } from "@/lib/constants";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -185,6 +186,7 @@ export async function saveEntity(_: FormState, form: FormData): Promise<FormStat
   const result = await saveRecord(key, id, form);
   if (!result.ok) return { error: result.error };
   const def = ENTITIES[key];
+  if (def.yearField) await showYearOf(str(form, def.yearField));
   revalidatePath("/", "layout");
   const back = str(form, "__back");
   redirect(back.startsWith("/") && !back.startsWith("//") ? back : def.listPath);
@@ -302,12 +304,21 @@ export async function deleteMileageRate(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-export async function setViewYear(form: FormData) {
-  await requireUser();
-  const y = Number(form.get("year"));
+async function rememberYear(y: number) {
   if (Number.isInteger(y) && y > 2000 && y < 2100) {
     (await cookies()).set("ah_year", String(y), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   }
+}
+
+/** Switches the app to the year of an entry that was just saved, so it never seems to vanish. */
+async function showYearOf(date: string) {
+  const y = Number(date.slice(0, 4));
+  if (y !== (await getYear())) await rememberYear(y);
+}
+
+export async function setViewYear(form: FormData) {
+  await requireUser();
+  await rememberYear(Number(form.get("year")));
   revalidatePath("/", "layout");
 }
 

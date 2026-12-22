@@ -39,6 +39,8 @@ export type EntityDef = {
   title: string;
   singular: string;
   listPath: string;
+  /** The date that decides which year's pages and totals an entry belongs to. */
+  yearField?: string;
   intro?: string;
   fields: Field[];
 };
@@ -60,6 +62,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Sales",
     singular: "sale",
     listPath: "/sales",
+    yearField: "date",
     intro: "One entry per order or invoice. Add the items, and the date paid when the money comes in.",
     fields: [
       { name: "kind", label: "Type", type: "select", options: SALE_KINDS, defaultValue: SALE_KINDS[0], virtual: true, hint: "Short on an item? Just lower it on the invoice. Poor-quality item already delivered? Add a credit here, and it comes off that customer's next invoice." },
@@ -83,6 +86,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Expenses",
     singular: "expense",
     listPath: "/expenses",
+    yearField: "date",
     intro: "One entry per farm purchase. Snap the receipt and attach it here. Big items over $2,500 go on Equipment. Paid help goes on Labor.",
     fields: [
       { name: "kind", label: "Type", type: "select", options: EXPENSE_KINDS, defaultValue: EXPENSE_KINDS[0], virtual: true, hint: "Got money back from a seller? Pick Refund. It lowers that category's total." },
@@ -101,6 +105,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Mileage",
     singular: "trip",
     listPath: "/mileage",
+    yearField: "date",
     intro: "Every business trip: deliveries, supply runs, the bank. The IRS rate is applied by date.",
     fields: [
       { name: "date", label: "Date", type: "date", required: true, defaultToday: true },
@@ -116,6 +121,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Equipment",
     singular: "equipment purchase",
     listPath: "/equipment",
+    yearField: "dateBought",
     intro: "Anything that lasts more than a year and costs over $2,500 (greenhouse, tiller, cooler, truck). The CPA decides how to deduct it.",
     fields: [
       { name: "item", label: "Item", type: "text", required: true, placeholder: "Walk-behind tractor" },
@@ -135,6 +141,7 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
     title: "Labor payments",
     singular: "payment",
     listPath: "/labor",
+    yearField: "date",
     intro: "Log paid help only here, not on Expenses.",
     fields: [
       { name: "date", label: "Date", type: "date", required: true, defaultToday: true },
