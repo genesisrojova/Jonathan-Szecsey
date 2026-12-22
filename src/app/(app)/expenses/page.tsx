@@ -21,7 +21,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader art="receipt" title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
+      <PageHeader title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
       <Stats>
         <Stat label="Expenses shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Missing a receipt" value={String(missing)} tone={missing ? "amber" : "green"} />
@@ -36,7 +36,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <MonthFilter path="/expenses" month={month} extra={missingOnly ? { show: "missing" } : {}} />
       </Toolbar>
       {rows.length === 0 ? (
-        <Empty art="receipt">No expenses here yet. Snap a receipt and tap “Add expense”.</Empty>
+        <Empty>No expenses here yet. Snap a receipt and tap “Add expense”.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Date" }, { label: "Vendor" }, { label: "What" }, { label: "Category" }, { label: "Amount", num: true }, { label: "Paid with" }, { label: "Receipt" }, { label: "" }]}

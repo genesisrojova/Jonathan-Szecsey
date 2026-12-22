@@ -53,7 +53,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ]);
   return (
     <div className="space-y-8">
-      <PageHeader art="gear" title="Business info & settings" intro="Fill this in once and update it if anything changes. The rates below are placeholders for the CPA to confirm." />
+      <PageHeader title="Business info & settings" intro="Fill this in once and update it if anything changes. The rates below are placeholders for the CPA to confirm." />
       {recovered ? (
         <p className="notice" role="status">
           Your new password is saved. Your recovery code was used up, so make a new one under My recovery code below.

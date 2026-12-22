@@ -24,7 +24,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader art="basket" title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
+      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
       <Stats>
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Unpaid" value={money(unpaid.reduce((a, s) => a + amountOwed(s, d), 0))} tone={unpaid.length ? "amber" : undefined} note={`${unpaid.length} invoices`} />
@@ -40,7 +40,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         <MonthFilter path="/sales" month={month} extra={extra} />
       </Toolbar>
       {rows.length === 0 ? (
-        <Empty art="basket">No sales here yet. Tap “Add sale” after each delivery.</Empty>
+        <Empty>No sales here yet. Tap “Add sale” after each delivery.</Empty>
       ) : (
         <ResponsiveTable
           head={[

@@ -1,2 +1,1 @@
-- `art/`: 3D illustrations from Microsoft Fluent Emoji (MIT license, see `art/LICENSE`). https://github.com/microsoft/fluentui-emoji
 - `field.jpg`: sign-in photo from Unsplash (free commercial use, Unsplash License). https://images.unsplash.com/photo-1560493676-04071c5f467b

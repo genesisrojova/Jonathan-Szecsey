@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Art } from "./Art";
 import { Icon } from "./Icon";
 import { QUICK_ADD } from "./quick-add";
 import { isActive, NavLinks, type NavGroup } from "./NavLinks";
@@ -89,7 +88,9 @@ export function PhoneBar({ groups, children }: { groups: NavGroup[]; children: R
         <div className="divide-y divide-soil-100">
           {QUICK_ADD.map((q) => (
             <Link key={q.entity} href={`/new/${q.entity}?back=${encodeURIComponent(path)}`} className="flex min-h-[72px] items-center gap-4 px-3">
-              <Art name={q.art} className="h-12 w-12" />
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-leaf-50 text-leaf-700">
+                <Icon name={q.icon} className="h-6 w-6" />
+              </span>
               <span className="flex-1">
                 <span className="block text-base font-semibold text-leaf-900">{q.label}</span>
                 <span className="block text-sm text-stone-500">{q.note}</span>

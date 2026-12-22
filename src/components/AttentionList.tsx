@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { AttentionItem } from "@/lib/attention";
-import { Art } from "./Art";
 import { Icon } from "./Icon";
 
 const LOOK = {
@@ -14,12 +13,7 @@ const ICON: Record<string, string> = { "/sales": "sales", "/customers": "custome
  *  `short` keeps it to two on a phone so the overview fits one screen. */
 export function AttentionList({ items, short }: { items: AttentionItem[]; short?: boolean }) {
   if (items.length === 0) {
-    return (
-      <div className="flex items-center gap-4 py-2">
-        <Art name="sun" className="h-14 w-14" />
-        <p className="text-[15px] text-stone-600">All clear. Nothing needs fixing.</p>
-      </div>
-    );
+    return <p className="py-2 text-[15px] text-stone-600">All clear. Nothing needs fixing.</p>;
   }
   return (
     <ul className="divide-y divide-soil-100">

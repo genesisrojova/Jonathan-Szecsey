@@ -10,12 +10,12 @@ export default async function EquipmentPage() {
   const total = d.equipment.reduce((a, e) => a + e.cost, 0);
   return (
     <div>
-      <PageHeader art="tractor" title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
+      <PageHeader title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
       <Stats>
         <Stat label="Bought this year" value={money(total)} note="Not in monthly profit. The CPA decides the deduction." />
       </Stats>
       {d.equipment.length === 0 ? (
-        <Empty art="tractor">No big purchases logged for this year.</Empty>
+        <Empty>No big purchases logged for this year.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Item" }, { label: "Bought" }, { label: "Cost", num: true }, { label: "Seller" }, { label: "Paid with" }, { label: "New/used" }, { label: "Receipt" }, { label: "Sold/retired" }, { label: "" }]}

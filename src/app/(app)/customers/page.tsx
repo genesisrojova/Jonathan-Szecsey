@@ -10,9 +10,9 @@ export default async function CustomersPage() {
   const rows = customerTotals(d);
   return (
     <div>
-      <PageHeader art="chef" title="Customers" intro={`${ENTITIES.customers.intro} A red row is a restaurant buying to resell without an ST-5 on file.`} actions={<AddButton href="/new/customers" label="Add customer" />} />
+      <PageHeader title="Customers" intro={`${ENTITIES.customers.intro} A red row is a restaurant buying to resell without an ST-5 on file.`} actions={<AddButton href="/new/customers" label="Add customer" />} />
       {rows.length === 0 ? (
-        <Empty art="chef">Add each restaurant and regular customer once. Sales then pick from this list.</Empty>
+        <Empty>Add each restaurant and regular customer once. Sales then pick from this list.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Customer" }, { label: "Type" }, { label: "Contact" }, { label: "Pays by" }, { label: "Terms" }, { label: "New-buyer setup" }, { label: "ST-5" }, { label: `Sales ${d.year}`, num: true }, { label: "Unpaid", num: true }, { label: "" }]}

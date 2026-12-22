@@ -29,7 +29,6 @@ export default async function CpaPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        art="folders"
         title={`CPA packet ${year}`}
         intro="The year-end summary for the CPA, lined up with IRS Schedule F. Download it and send it with the receipts by January 31."
         actions={

@@ -17,7 +17,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const noRate = rows.some((t) => t.rate == null);
   return (
     <div>
-      <PageHeader art="truck" title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
+      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
       <Stats>
         <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
         <Stat label="Deduction" value={money(deduction)} />
@@ -30,7 +30,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
         <MonthFilter path="/mileage" month={month} />
       </Toolbar>
       {rows.length === 0 ? (
-        <Empty art="truck">No trips logged yet.</Empty>
+        <Empty>No trips logged yet.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Date" }, { label: "From" }, { label: "To" }, { label: "Purpose" }, { label: "Miles", num: true }, { label: "Rate", num: true }, { label: "Deduction", num: true }, { label: "" }]}

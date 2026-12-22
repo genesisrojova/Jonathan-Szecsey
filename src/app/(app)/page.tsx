@@ -2,7 +2,6 @@ import Link from "next/link";
 import { checks, getYear, loadYear, monthlySummary, upcomingDeadlines } from "@/lib/reports";
 import { money, pct } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
-import { Art } from "@/components/Art";
 import { AttentionList } from "@/components/AttentionList";
 import { DashboardHeader } from "@/components/DashboardTabs";
 import { Icon } from "@/components/Icon";
@@ -39,12 +38,11 @@ export default async function Dashboard() {
       <DashboardHeader year={year} />
 
       <section className="-mx-4 grid gap-3 bg-leaf-700 px-4 pt-4 pb-3 text-white sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-6 lg:gap-6 xl:grid-cols-[1fr_1.35fr] xl:gap-12 lg:rounded-2xl lg:p-8">
-        <div className="relative flex flex-col justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4">
           <div>
             <h2 className="text-[15px] font-medium text-leaf-100!">{m.yearProfit < 0 ? "Loss" : "Profit"} in {year}</h2>
             <div className="mt-1 text-[44px] leading-none font-semibold tracking-[-0.035em] sm:text-[56px] xl:text-[50px]"><Money value={money(m.yearProfit)} /></div>
           </div>
-          <Art name="farmer" eager className="absolute -top-2 right-0 h-20 w-20 lg:-top-3 lg:h-24 lg:w-24" />
           <div>
             <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-3 lg:pt-4">
               <Figure label="Money in" value={money(m.yearIn)} dot="bg-leaf-200" />
@@ -64,9 +62,9 @@ export default async function Dashboard() {
           <Link
             key={q.entity}
             href={`/new/${q.entity}?back=/`}
-            className="group flex flex-col items-center gap-1 rounded-2xl bg-soil-50 px-1 pt-2.5 pb-2 text-center transition-colors hover:bg-soil-100 active:bg-soil-100 lg:flex-row lg:gap-4 lg:px-5 lg:py-3.5 lg:text-left"
+            className="group flex flex-col items-center gap-1.5 rounded-2xl bg-soil-50 px-1 pt-3 pb-2.5 text-center transition-colors hover:bg-soil-100 active:bg-soil-100 lg:flex-row lg:gap-4 lg:px-5 lg:py-3.5 lg:text-left"
           >
-            <Art name={q.art} eager className="h-10 w-10 transition-transform group-hover:-translate-y-0.5 lg:h-12 lg:w-12" />
+            <Icon name={q.icon} className="h-7 w-7 text-leaf-700" />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-leaf-900 lg:text-base"><span className="sr-only">Add </span>{q.label}</span>
               <span className="hidden text-[13px] leading-snug text-stone-500 xl:block">{q.note}</span>
@@ -90,10 +88,7 @@ export default async function Dashboard() {
             <Link href="/deadlines" className="link text-sm">All deadlines</Link>
           </div>
           {deadlines.length === 0 ? (
-            <div className="flex items-center gap-4 py-2">
-              <Art name="calendar" className="h-14 w-14" />
-              <p className="text-[15px] text-stone-600">Nothing due.</p>
-            </div>
+            <p className="py-2 text-[15px] text-stone-600">Nothing due.</p>
           ) : (
             <ul className="divide-y divide-soil-100">
               {deadlines.slice(0, SHOW_DUE).map((x) => (
