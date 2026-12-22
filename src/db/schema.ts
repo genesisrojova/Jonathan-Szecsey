@@ -34,6 +34,8 @@ export const users = pgTable("users", {
   recoveryCodeHash: text("recovery_code_hash"),
   /** Sessions signed before this time are no longer accepted (set when the password changes). */
   sessionsValidAfter: timestamp("sessions_valid_after", { withTimezone: true }),
+  /** When this person finished (or skipped) the first-time setup. Empty = show it after sign-in. */
+  welcomedAt: timestamp("welcomed_at", { withTimezone: true }),
   ...stamps,
 });
 
@@ -42,6 +44,16 @@ export const passwordResets = pgTable("password_resets", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  ...stamps,
+});
+
+/** One-time invite codes for making a new login. Only a hash of the code is stored. */
+export const invites = pgTable("invites", {
+  id: serial("id").primaryKey(),
+  codeHash: text("code_hash").notNull().unique(),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "cascade" }).notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
   ...stamps,
@@ -142,8 +154,12 @@ export const sales = pgTable("sales", {
   /** When payment is due. Filled from the customer's payment terms if left empty. */
   dueDate: date("due_date"),
   customerId: integer("customer_id").references(() => customers.id, { onDelete: "set null" }),
+  /** His own name for this kind of entry, when the type is "Other". */
+  kindName: text("kind_name"),
   description: text("description"),
   category: text("category"),
+  /** What it was exactly, when the category is the "Other farm ..." one. Totals still use the category. */
+  categoryName: text("category_name"),
   taxable: text("taxable"),
   amount: money("amount").notNull(),
   salesTax: money("sales_tax").default(0),
@@ -174,8 +190,12 @@ export const expenses = pgTable("expenses", {
   id: serial("id").primaryKey(),
   date: date("date").notNull(),
   vendor: text("vendor"),
+  /** His own name for this kind of entry, when the type is "Other". */
+  kindName: text("kind_name"),
   description: text("description"),
   category: text("category"),
+  /** What it was exactly, when the category is the "Other farm ..." one. Totals still use the category. */
+  categoryName: text("category_name"),
   amount: money("amount").notNull(),
   paidWith: text("paid_with"),
   fileId: integer("file_id").references(() => files.id, { onDelete: "set null" }),

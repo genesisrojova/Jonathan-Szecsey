@@ -2,6 +2,8 @@ import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { setChecklistStatus, startChecklistForYear } from "@/app/actions";
 import { PageHeader, Stat, Stats } from "@/components/ui";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { SettingField } from "@/components/SettingField";
 import { CHECKLIST_STATUS } from "@/lib/constants";
 import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
@@ -42,7 +44,7 @@ export default async function CpaPage() {
         <h2 className="mb-1">Email the packet to the CPA</h2>
         <p className="mb-3 text-sm text-stone-600">
           Attaches the Excel packet and the receipts zip.
-          {d.settings.cpaEmail ? null : <> Add the CPA&apos;s email in <Link href="/settings" className="link">Settings</Link> so it&apos;s filled in for you.</>}
+          {d.settings.cpaEmail ? null : <> Add the CPA&apos;s email under “Your CPA” below so it&apos;s filled in for you.</>}
         </p>
         <EmailFiles
           label="Email packet to CPA"
@@ -70,6 +72,13 @@ export default async function CpaPage() {
         />
         {problems.length > 0 ? <p className="mt-2 text-[13px] text-wheat-700">Fix the items below before sending.</p> : null}
       </section>
+
+      <SettingsPanel title="Your CPA">
+        <SettingField name="cpaName" label="CPA name" value={d.settings.cpaName} />
+        <SettingField name="cpaFirm" label="CPA firm" value={d.settings.cpaFirm} />
+        <SettingField name="cpaPhone" label="CPA phone" value={d.settings.cpaPhone} />
+        <SettingField name="cpaEmail" label="CPA email" value={d.settings.cpaEmail} />
+      </SettingsPanel>
 
       {problems.length > 0 && (
         <div className="notice">
@@ -101,7 +110,7 @@ export default async function CpaPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl">Other numbers for the CPA</h2>
+        <h2 className="mb-3">Other numbers for the CPA</h2>
         <div className="overflow-x-auto rounded-2xl border border-soil-200">
           <table className="table"><tbody>
             {p.other.map((o) => <tr key={o.label}><td>{o.label}</td><td className="num">{o.money ? money(o.value) : o.value.toLocaleString("en-US")}</td></tr>)}
@@ -112,7 +121,7 @@ export default async function CpaPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl">Document checklist</h2>
+        <h2 className="mb-3">Document checklist</h2>
         {list.length === 0 ? (
           <form action={startChecklistForYear}><input type="hidden" name="year" value={year} /><button className="btn-secondary">Start the {year} checklist</button></form>
         ) : (
@@ -120,7 +129,7 @@ export default async function CpaPage() {
             {list.map((i) => (
               <form key={i.id} action={setChecklistStatus} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <input type="hidden" name="id" value={i.id} />
-                <span className="text-[15px]">{i.item}</span>
+                <span className="text-sm">{i.item}</span>
                 <span className="flex items-center gap-1.5">
                   <select key={i.status} name="status" aria-label={`Status of ${i.item}`} defaultValue={i.status ?? "Not yet"} className={`input-small ${i.status === "Included" ? "border-leaf-300! bg-leaf-50!" : ""}`}>
                     {CHECKLIST_STATUS.map((s) => <option key={s}>{s}</option>)}

@@ -129,6 +129,11 @@ export function amountOwed(s: { id: number; amount: number }, d: YearData) {
   return r2(Math.max(0, s.amount + credits));
 }
 
+/** Sales already paid, after any credits taken off them. Matches Money in, which also leaves out sales tax. */
+export function salesPaid(d: YearData) {
+  return r2(d.sales.filter((s) => s.datePaid && s.amount > 0).reduce((a, s) => a + amountOwed(s, d), 0));
+}
+
 export type SaleStatus =
   | { state: "credit" }
   | { state: "paid"; on: string }
@@ -168,7 +173,7 @@ export function customerSetup(c: {
 }): CustomerSetup {
   const ok = (v: string | null) => v === "Yes" || v === "Not needed";
   const items: [string, boolean][] = [
-    ["email for invoices", !!(findEmail(c.billingEmail) || findEmail(c.phoneEmail))],
+    ["customer email", !!(findEmail(c.billingEmail) || findEmail(c.phoneEmail))],
     ["payment terms", !!c.terms],
     ["delivery day", !!c.deliveryDay],
     ["their vendor form", ok(c.vendorFormDone)],

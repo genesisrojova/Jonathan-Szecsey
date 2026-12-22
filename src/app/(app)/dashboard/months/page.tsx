@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { MONTHS } from "@/lib/constants";
 import { getYear, loadYear, monthlySummary } from "@/lib/reports";
 import { money, pct } from "@/lib/format";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { RateFields } from "@/components/SettingField";
 import { DashboardHeader } from "@/components/DashboardTabs";
 
 export const metadata = { title: "Month by month" };
@@ -9,7 +10,7 @@ export const metadata = { title: "Month by month" };
 function Row({ label, months, total, bold, tone }: { label: string; months: number[]; total: number; bold?: boolean; tone?: boolean }) {
   return (
     <tr className={bold ? "font-semibold text-leaf-900" : ""}>
-      <td className="sticky left-0 bg-white whitespace-nowrap">{label}</td>
+      <td className="sticky left-0 bg-surface whitespace-nowrap">{label}</td>
       {months.map((v, i) => (
         <td key={i} className={`num ${tone && v < 0 ? "text-clay-700" : ""}`}>{v ? money(v) : <span className="text-stone-300">-</span>}</td>
       ))}
@@ -53,9 +54,12 @@ export default async function MonthByMonth() {
       <details className="text-[13px] leading-relaxed text-stone-600">
         <summary className="font-medium text-stone-700">How these numbers are worked out</summary>
         <p className="mt-1 max-w-[80ch]">
-          Set-aside = profit × (self-employment {pct(d.settings.seTaxRate)} × 92.35% + federal {pct(d.settings.federalRate)} + Georgia {pct(d.settings.stateRate)}). These rates are placeholders in <Link href="/settings" className="link">Settings</Link> for the CPA to confirm. Equipment is not in profit; the CPA decides how to deduct it. Monthly set-aside counts only profitable months; the year figure uses full-year profit. Categories with no money in or out are hidden.
+          Set-aside = profit × (self-employment {pct(d.settings.seTaxRate)} × 92.35% + federal {pct(d.settings.federalRate)} + Georgia {pct(d.settings.stateRate)}). These rates are placeholders for the CPA to confirm. Equipment is not in profit; the CPA decides how to deduct it. Monthly set-aside counts only profitable months; the year figure uses full-year profit. Categories with no money in or out are hidden.
         </p>
       </details>
+      <SettingsPanel title="Tax rates for the set-aside" plain>
+        <RateFields s={d.settings} />
+      </SettingsPanel>
     </div>
   );
 }

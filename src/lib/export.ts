@@ -1,7 +1,7 @@
 import "server-only";
 import ExcelJS from "exceljs";
 import { cpaPacket, customerTotals, monthlySummary, salesTaxSummary, workerTotals, type YearData } from "./reports";
-import { MONTHS, EXPENSE_CATEGORIES } from "./constants";
+import { MONTHS, EXPENSE_CATEGORIES, EXPENSE_KINDS, SALE_KINDS, withName } from "./constants";
 
 const MONEY = '"$"#,##0.00';
 
@@ -25,6 +25,9 @@ type Sale = YearData["sales"][number];
 type Expense = YearData["expenses"][number];
 type Trip = YearData["trips"][number];
 
+/** "Sale", "Credit or refund to customer", or the name he typed. */
+const kindOf = (r: { amount: number; kindName: string | null }, kinds: string[]) => (r.amount < 0 ? kinds[1] : (r.kindName ?? kinds[0]));
+
 const expenseLine = (name: string | null) => (name ? (EXPENSE_CATEGORIES.find((c) => c.name === name)?.line ?? "") : "");
 
 /** Bold total row under a list sheet. */
@@ -40,13 +43,13 @@ function salesSheet(wb: ExcelJS.Workbook, d: YearData, rows: Sale[], fileNames: 
   const ws = sheet(
     wb, "Sales",
     [
-      { header: "Date delivered", key: "date", width: 13 }, { header: "Invoice #", key: "inv", width: 10 }, { header: "Customer", key: "cust", width: 26 },
+      { header: "Date delivered", key: "date", width: 13 }, { header: "Invoice #", key: "inv", width: 10 }, { header: "Customer", key: "cust", width: 26 }, { header: "Type", key: "kind", width: 18 },
       { header: "What was sold", key: "desc", width: 36 }, { header: "Income category", key: "cat", width: 22 }, { header: "Taxable?", key: "tax", width: 18 },
       { header: "Amount ($)", key: "amt", money: true, width: 12 }, { header: "Sales tax ($)", key: "st", money: true, width: 12 },
       { header: "Payment method", key: "pm", width: 14 }, { header: "Date paid", key: "paid", width: 12 }, { header: "Invoice file", key: "file", width: 40 }, { header: "Notes", key: "notes", width: 30 },
     ],
     [...rows].reverse().map((r) => ({
-      date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category,
+      date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", kind: kindOf(r, SALE_KINDS), desc: r.description, cat: withName(r.category, r.categoryName),
       tax: r.taxable, amt: r.amount, st: r.salesTax, pm: r.payMethod, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID"), file: r.fileId ? fileNames.get(r.fileId) : "", notes: r.notes,
     })),
   );
@@ -57,12 +60,12 @@ function expensesSheet(wb: ExcelJS.Workbook, d: YearData, rows: Expense[], fileN
   const ws = sheet(
     wb, "Expenses",
     [
-      { header: "Date", key: "date", width: 12 }, { header: "Vendor", key: "vendor", width: 24 }, { header: "What it was", key: "desc", width: 30 },
+      { header: "Date", key: "date", width: 12 }, { header: "Vendor", key: "vendor", width: 24 }, { header: "Type", key: "kind", width: 18 }, { header: "What it was", key: "desc", width: 30 },
       { header: "Category", key: "cat", width: 24 }, { header: "Schedule F line", key: "line", width: 34 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
       { header: "Paid with", key: "pw", width: 18 }, { header: "Receipt file", key: "file", width: 44 }, { header: "Notes", key: "notes", width: 30 },
     ],
     [...rows].reverse().map((r) => ({
-      date: r.date, vendor: r.vendor, desc: r.description, cat: r.category, line: expenseLine(r.category), amt: r.amount, pw: r.paidWith,
+      date: r.date, vendor: r.vendor, kind: kindOf(r, EXPENSE_KINDS), desc: r.description, cat: withName(r.category, r.categoryName), line: expenseLine(r.category), amt: r.amount, pw: r.paidWith,
       file: r.fileId ? fileNames.get(r.fileId) : "MISSING", notes: r.notes,
     })),
   );
@@ -249,7 +252,7 @@ export async function buildMonthWorkbook(d: YearData, month: number, fileNames: 
       { header: "What was sold", key: "desc", width: 34 }, { header: "Category", key: "cat", width: 20 }, { header: "Amount ($)", key: "amt", money: true, width: 12 },
       { header: "Date paid", key: "paid", width: 12 },
     ],
-    [...sales].reverse().map((r) => ({ date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: r.category, amt: r.amount, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID") })),
+    [...sales].reverse().map((r) => ({ date: r.date, inv: r.invoiceNo, cust: r.customerId ? d.customerById.get(r.customerId)?.name : "", desc: r.description, cat: withName(r.category, r.categoryName), amt: r.amount, paid: r.amount < 0 ? "Credit" : (r.datePaid ?? "UNPAID") })),
   );
   sheet(
     wb, "Expenses",
@@ -258,7 +261,7 @@ export async function buildMonthWorkbook(d: YearData, month: number, fileNames: 
       { header: "Category", key: "cat", width: 24 }, { header: "Amount ($)", key: "amt", money: true, width: 12 }, { header: "Paid with", key: "pw", width: 18 },
       { header: "Receipt", key: "file", width: 40 },
     ],
-    [...expenses].reverse().map((r) => ({ date: r.date, vendor: r.vendor, desc: r.description, cat: r.category, amt: r.amount, pw: r.paidWith, file: r.fileId ? fileNames.get(r.fileId) ?? "attached" : "MISSING" })),
+    [...expenses].reverse().map((r) => ({ date: r.date, vendor: r.vendor, desc: r.description, cat: withName(r.category, r.categoryName), amt: r.amount, pw: r.paidWith, file: r.fileId ? fileNames.get(r.fileId) ?? "attached" : "MISSING" })),
   );
   sheet(
     wb, "Mileage",

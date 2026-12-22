@@ -36,6 +36,13 @@
       "when": 1797875653468,
       "tag": "0004_credit_on_next_order",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797951270287,
+      "tag": "0005_other_names_invites_welcome",
+      "breakpoints": true
     }
   ]
 }

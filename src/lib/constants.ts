@@ -39,8 +39,8 @@ export const PAID_WITH = [
 ];
 export const PERSONAL_PAID_WITH = ["Personal card", "Personal account"];
 
-export const SALE_PAY_METHODS = ["Check", "Cash", "Card", "Bank transfer", "Zelle", "Venmo", "Cash App", "Other"];
-export const CUSTOMER_TYPES = ["Restaurant", "Individual", "Church group", "Store or market", "Other"];
+export const SALE_PAY_METHODS = ["Check", "Cash", "Card", "Bank transfer", "Zelle", "Venmo", "Cash App"];
+export const CUSTOMER_TYPES = ["Restaurant", "Individual", "Church group", "Store or market"];
 export const TAXABLE_OPTIONS = ["Yes - taxable", "No - resale (ST-5)", "No - other exempt"];
 export const YES_NO = ["Yes", "No"];
 export const DEADLINE_STATUS = ["Not started", "In progress", "Done", "Not needed"];
@@ -52,11 +52,22 @@ export const EQUIPMENT_THRESHOLD = 2500;
 export const PAYMENT_TERMS = ["Paid on delivery", "Net 7", "Net 14", "Net 15", "Net 30"];
 export const DELIVERY_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export const YES_NO_NA = ["Yes", "No", "Not needed"];
-export const SALE_KINDS = ["Sale", "Credit or refund to customer"];
-export const EXPENSE_KINDS = ["Purchase", "Refund from seller"];
+/** The choice that opens a box to type a name. */
+export const OTHER = "Other";
+/** Second one is the money-back kind (saved as a negative amount). "Other" counts like the first. */
+export const SALE_KINDS = ["Sale", "Credit or refund to customer", OTHER];
+export const EXPENSE_KINDS = ["Purchase", "Refund from seller", OTHER];
 
-/** Days to pay from a payment-terms label: "Net 15" -> 15, anything else (paid on delivery) -> 0. */
+/**
+ * Days to pay from a payment-terms label: "Net 15" or "10 days" -> that many, paid on delivery -> 0.
+ * Terms typed in his own words that name no number of days -> null, so no due date is guessed.
+ */
 export function termsDays(terms: string | null | undefined) {
-  const m = terms?.match(/net\s*(\d+)/i);
-  return m ? Number(m[1]) : 0;
+  if (!terms) return null;
+  const m = terms.match(/net\s*(\d{1,3})\b/i) ?? terms.match(/\b(\d{1,3})\s*days?\b/i);
+  if (m) return Number(m[1]);
+  return /deliver|\bcod\b|\bcash\b/i.test(terms) ? 0 : null;
 }
+
+/** "Other farm income: Eggs", or just the category when it has no name of its own. */
+export const withName = (category: string | null, name: string | null) => (category && name ? `${category}: ${name}` : (category ?? ""));

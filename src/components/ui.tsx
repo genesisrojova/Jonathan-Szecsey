@@ -20,7 +20,7 @@ export function PageHeader({ title, intro, actions, back }: { title: string; int
               {m ? m[1] : title}
               {m ? <span className="text-stone-400"> {m[2]}</span> : null}
             </h1>
-            {intro && <p className="mt-2 max-w-[56ch] text-[15px] leading-relaxed text-pretty text-stone-600">{intro}</p>}
+            {intro && <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-pretty text-stone-600">{intro}</p>}
         </div>
         {actions && <div className="no-print flex shrink-0 flex-wrap gap-2 max-md:[&>*]:flex-1 md:flex-nowrap">{actions}</div>}
       </div>
@@ -74,12 +74,12 @@ const TONE_DOT = { red: "bg-clay-600", green: "bg-leaf-600", amber: "bg-wheat-50
 
 export function Stat({ label, value, tone, note }: { label: string; value: string; tone?: "red" | "green" | "amber"; note?: string }) {
   return (
-    <div className="bg-white p-4 sm:p-5">
+    <div className="bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-2 text-sm text-stone-600">
         {tone ? <span className={`h-2 w-2 rounded-full ${TONE_DOT[tone]}`} aria-hidden="true" /> : null}
         {label}
       </div>
-      <div className={`mt-1 text-[26px] leading-tight font-semibold tracking-[-0.02em] sm:text-[32px] ${tone === "red" ? "text-clay-700" : "text-leaf-900"}`}>
+      <div className={`mt-1 text-[22px] leading-tight font-semibold tracking-[-0.02em] sm:text-[26px] ${tone === "red" ? "text-clay-700" : "text-leaf-900"}`}>
         <Money value={value} />
       </div>
       {note && <div className="mt-1 text-[13px] leading-snug text-stone-500">{note}</div>}
@@ -90,7 +90,7 @@ export function Stat({ label, value, tone, note }: { label: string; value: strin
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-2xl bg-soil-50 px-6 py-12 text-center">
-      <p className="max-w-[36ch] text-[15px] leading-relaxed text-pretty text-stone-600">{children}</p>
+      <p className="max-w-[36ch] text-sm leading-relaxed text-pretty text-stone-600">{children}</p>
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function Segments({ items }: { items: { href: string; label: string; on: 
           key={s.label}
           href={s.href}
           aria-current={s.on ? "true" : undefined}
-          className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-lg px-4 text-sm lg:min-h-8 font-medium whitespace-nowrap ${s.on ? "bg-white text-leaf-900 shadow-[0_1px_3px_rgb(30_42_31/0.14)]" : "text-stone-600 hover:text-leaf-900"}`}
+          className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-lg px-4 text-sm lg:min-h-8 font-medium whitespace-nowrap ${s.on ? "bg-surface text-leaf-900 shadow-[0_1px_3px_rgb(30_42_31/0.14)]" : "text-stone-600 hover:text-leaf-900"}`}
         >
           {s.label}
         </Link>

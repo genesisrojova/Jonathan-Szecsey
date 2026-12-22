@@ -1,4 +1,6 @@
 import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat, Stats } from "@/components/ui";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { SettingField } from "@/components/SettingField";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, workerTotals } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
@@ -26,12 +28,12 @@ export default async function LaborPage() {
         />
         <Stats>
           <Stat label="Paid this year" value={money(total)} />
-          <Stat label="Need a 1099" value={String(need.length)} tone={need.length ? "amber" : undefined} note={`Threshold ${money(d.settings.threshold1099)}, set in Settings. CPA to confirm.`} />
+          <Stat label="Need a 1099" value={String(need.length)} tone={need.length ? "amber" : undefined} note={`Threshold ${money(d.settings.threshold1099)}. CPA to confirm.`} />
         </Stats>
       </div>
 
       <section>
-        <h2 className="mb-3 text-xl">Workers</h2>
+        <h2 className="mb-3">Workers</h2>
         {workers.length === 0 ? (
           <Empty>Add each person you pay once, then log payments.</Empty>
         ) : (
@@ -66,7 +68,7 @@ export default async function LaborPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-xl">Payments</h2>
+        <h2 className="mb-3">Payments</h2>
         {d.labor.length === 0 ? (
           <Empty>No payments logged for this year.</Empty>
         ) : (
@@ -86,6 +88,10 @@ export default async function LaborPage() {
           />
         )}
       </section>
+
+      <SettingsPanel title="1099 threshold">
+        <SettingField name="threshold1099" label="1099 threshold per worker ($)" value={d.settings.threshold1099} type="number" hint="Anyone paid this much or more in a year needs a 1099. $2,000 for payments from 2026 on. CPA to confirm." />
+      </SettingsPanel>
     </div>
   );
 }

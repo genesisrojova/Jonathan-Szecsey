@@ -13,7 +13,7 @@ const ICON: Record<string, string> = { "/sales": "sales", "/customers": "custome
  *  `short` keeps it to two on a phone so the overview fits one screen. */
 export function AttentionList({ items, short }: { items: AttentionItem[]; short?: boolean }) {
   if (items.length === 0) {
-    return <p className="py-2 text-[15px] text-stone-600">All clear. Nothing needs fixing.</p>;
+    return <p className="py-2 text-sm text-stone-600">All clear. Nothing needs fixing.</p>;
   }
   return (
     <ul className="divide-y divide-soil-100">
@@ -24,7 +24,7 @@ export function AttentionList({ items, short }: { items: AttentionItem[]; short?
               <Icon name={ICON[t.href.split("?")[0]] ?? "deadlines"} className="h-5 w-5" />
             </span>
             <span className="sr-only">{LOOK[t.tone].word}: </span>
-            <span className="flex-1 text-[15px] leading-snug text-stone-800 group-hover:text-leaf-900">{t.text}</span>
+            <span className="flex-1 text-sm leading-snug text-stone-800 group-hover:text-leaf-900">{t.text}</span>
             <Icon name="chevron" className="h-3.5 w-3.5 shrink-0 text-stone-400 group-hover:text-leaf-700" />
           </Link>
         </li>

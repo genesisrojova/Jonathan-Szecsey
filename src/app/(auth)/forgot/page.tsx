@@ -13,7 +13,7 @@ export default function ForgotPage() {
         <>
           <ForgotEmailForm />
           <details>
-            <summary className="text-[15px] font-medium text-leaf-700">Use a recovery code instead</summary>
+            <summary className="text-sm font-medium text-leaf-700">Use a recovery code instead</summary>
             <div className="mt-3"><RecoveryCodeForm /></div>
           </details>
         </>

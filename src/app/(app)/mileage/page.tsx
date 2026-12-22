@@ -1,10 +1,10 @@
 import { AddButton, ExcelButton, EditLink, Empty, PageHeader, ResponsiveTable, Stat, Stats } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
 import { Toolbar } from "@/components/Toolbar";
+import { MileageRates } from "@/components/MileageRates";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
-import { fmtDate, money } from "@/lib/format";
-import Link from "next/link";
+import { fmtDate, money, todayISO } from "@/lib/format";
 
 export const metadata = { title: "Mileage" };
 
@@ -15,6 +15,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const miles = rows.reduce((a, t) => a + t.miles, 0);
   const deduction = rows.reduce((a, t) => a + (t.deduction ?? 0), 0);
   const noRate = rows.some((t) => t.rate == null);
+  const latest = d.rates.filter((r) => r.startsOn <= todayISO()).at(-1);
   return (
     <div>
       <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
@@ -23,8 +24,8 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
         <Stat label="Deduction" value={money(deduction)} />
       </Stats>
       <p className="notice mb-6">
-        Use either this mileage log or actual truck costs (fuel, repairs), not both. The CPA picks. IRS rates are set in <Link href="/settings" className="link">Settings</Link>; the 2027 rate is a placeholder until the IRS publishes it.
-        {noRate ? " Some trips are before the first rate in Settings, so they have no deduction yet." : ""}
+        Use either this mileage log or actual truck costs (fuel, repairs), not both. The CPA picks. The 2027 IRS rate is a placeholder until the IRS publishes it.
+        {noRate ? " Some trips are before the first rate below, so they have no deduction yet." : ""}
       </p>
       <Toolbar>
         <MonthFilter path="/mileage" month={month} />
@@ -60,6 +61,10 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
           }))}
         />
       )}
+      <details className="card mt-6" open={noRate || d.rates.length === 0}>
+        <summary className="text-sm font-medium text-leaf-700">IRS mileage rates{latest ? ` (now $${latest.ratePerMile} a mile)` : ""}</summary>
+        <div className="mt-4"><MileageRates rates={d.rates} /></div>
+      </details>
     </div>
   );
 }

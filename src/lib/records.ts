@@ -91,7 +91,7 @@ export async function getRecord(key: EntityKey, id: number) {
   return (row ?? null) as Record<string, unknown> | null;
 }
 
-function parseField(f: Field, raw: FormDataEntryValue | null, previous?: unknown): { value: unknown; error?: string } {
+function parseField(f: Field, raw: FormDataEntryValue | null, previous?: unknown, other?: FormDataEntryValue | null): { value: unknown; error?: string } {
   const s = typeof raw === "string" ? raw.trim() : "";
   if (f.type === "file") return { value: undefined };
   if (!s) {
@@ -114,12 +114,22 @@ function parseField(f: Field, raw: FormDataEntryValue | null, previous?: unknown
       return Number.isInteger(n) ? { value: n } : { value: null };
     }
     case "select":
+      if (f.other && !f.other.column && s === f.other.option) return parseOther(f, other, previous);
       // An older free-text value (from before the field became a list) may be kept as it is.
       if (f.options && !f.options.includes(s) && s !== previous) return { value: null, error: `Pick a ${f.label} from the list.` };
       return { value: s };
     default:
       return { value: s.slice(0, 2000) };
   }
+}
+
+/** The name typed after picking "Other". One that matches a choice on the list is saved as that choice. */
+function parseOther(f: Field, raw: FormDataEntryValue | null | undefined, previous?: unknown): { value: string | null; error?: string } {
+  const name = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
+  if (name) return { value: (f.other!.column ? undefined : f.options?.find((o) => o.toLowerCase() === name.toLowerCase())) ?? name };
+  // Entries saved before names could be typed keep their plain "Other".
+  if (f.other!.column ? previous == null : previous === f.other!.option) return { value: (previous as string) ?? null };
+  return { value: null, error: `${f.label}: type a name for “${f.other!.option}”.` };
 }
 
 export type SaveResult = { ok: true; id: number } | { ok: false; error: string };
@@ -132,8 +142,16 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
   const existing = id ? await getRecord(key, id) : null;
   if (id && !existing) return { ok: false, error: "That entry no longer exists." };
   for (const f of def.fields) {
+    if (f.other?.column) {
+      // A name typed next to "Other" has its own column. It is cleared when something else is picked.
+      const picked = form.get(f.name) === f.other.option;
+      const wasPicked = !!existing && (f.virtual || existing[f.name] === f.other.option);
+      const name = picked ? parseOther(f, form.get(`${f.name}__other`), wasPicked && !f.virtual ? existing[f.other.column] : false) : { value: null, error: undefined };
+      if (name.error) errors.push(name.error);
+      values[f.other.column] = name.value;
+    }
     if (f.virtual) continue;
-    const { value, error } = parseField(f, form.get(f.name), existing?.[f.name]);
+    const { value, error } = parseField(f, form.get(f.name), existing?.[f.name], form.get(`${f.name}__other`));
     if (error) errors.push(error);
     else if (value !== undefined) values[f.name] = value;
   }
@@ -142,7 +160,9 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
   if (linesError) errors.push(linesError);
   if (key === "sales" && lines.length) {
     values.amount = r2(lines.reduce((a, l) => a + lineTotal(l), 0));
-    if (!values.description) values.description = linesSummary(lines).slice(0, 2000);
+    // A description the app wrote from the old items is written again from the new ones.
+    const written = id ? linesSummary(await getSaleLines(id)).slice(0, 2000) : "";
+    if (!values.description || values.description === written) values.description = linesSummary(lines).slice(0, 2000);
     const i = errors.indexOf("Amount ($) is required.");
     if (i >= 0) errors.splice(i, 1);
   }
@@ -164,7 +184,8 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
       const [c] = values.customerId
         ? await db.select({ terms: schema.customers.terms }).from(schema.customers).where(eq(schema.customers.id, values.customerId as number))
         : [];
-      if (c?.terms) values.dueDate = addDays(values.date, termsDays(c.terms));
+      const days = termsDays(c?.terms);
+      if (days != null) values.dueDate = addDays(values.date, days);
     }
   }
 
