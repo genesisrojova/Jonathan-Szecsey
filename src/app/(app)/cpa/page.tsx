@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { setChecklistStatus, startChecklistForYear } from "@/app/actions";
-import { PageHeader, Stat } from "@/components/ui";
+import { PageHeader, Stat, Stats } from "@/components/ui";
 import { CHECKLIST_STATUS } from "@/lib/constants";
 import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
@@ -21,14 +21,15 @@ export default async function CpaPage() {
   const problems = [
     p.uncatIn ? `${money(p.uncatIn)} of sales have no category` : null,
     p.uncatOut ? `${money(p.uncatOut)} of expenses have no category` : null,
-    c.missingReceipts ? `${c.missingReceipts} expenses are missing a receipt` : null,
-    c.unknownCustomer ? `${c.unknownCustomer} sales have no customer` : null,
-    c.workersNo1099Info ? `${c.workersNo1099Info} workers need a 1099 but have no W-9 on file` : null,
+    c.missingReceipts ? `${c.missingReceipts} ${c.missingReceipts === 1 ? "expense is" : "expenses are"} missing a receipt` : null,
+    c.unknownCustomer ? `${c.unknownCustomer} ${c.unknownCustomer === 1 ? "sale has" : "sales have"} no customer` : null,
+    c.workersNo1099Info ? `${c.workersNo1099Info} ${c.workersNo1099Info === 1 ? "worker needs a 1099 but has" : "workers need a 1099 but have"} no W-9 on file` : null,
   ].filter(Boolean);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
+        art="folders"
         title={`CPA packet ${year}`}
         intro="The year-end summary for the CPA, lined up with IRS Schedule F. Download it and send it with the receipts by January 31."
         actions={
@@ -39,7 +40,7 @@ export default async function CpaPage() {
         }
       />
       <section className="card">
-        <h2 className="mb-1 font-semibold">Email the packet to the CPA</h2>
+        <h2 className="mb-1">Email the packet to the CPA</h2>
         <p className="mb-3 text-sm text-stone-600">
           Attaches the Excel packet and the receipts zip.
           {d.settings.cpaEmail ? null : <> Add the CPA&apos;s email in <Link href="/settings" className="link">Settings</Link> so it&apos;s filled in for you.</>}
@@ -68,30 +69,30 @@ export default async function CpaPage() {
             { url: `/export/receipts?year=${year}`, fileName: `Abundant-Harvest-Receipts-${year}.zip`, type: "application/zip" },
           ]}
         />
-        {problems.length > 0 ? <p className="mt-2 text-xs text-wheat-700">Fix the items below before sending.</p> : null}
+        {problems.length > 0 ? <p className="mt-2 text-[13px] text-wheat-700">Fix the items below before sending.</p> : null}
       </section>
 
       {problems.length > 0 && (
-        <div className="rounded-xl border border-wheat-100 bg-wheat-50 p-4 text-sm text-wheat-700">
+        <div className="notice">
           <div className="font-semibold">Fix before sending</div>
           <ul className="mt-1 list-disc pl-5">{problems.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <Stats>
         <Stat label="Total income" value={money(p.totalIncome)} />
         <Stat label="Total expenses" value={money(p.totalExpenses)} />
         <Stat label="Net farm profit" value={money(p.netProfit)} tone={p.netProfit < 0 ? "red" : "green"} note="Before depreciation" />
-      </div>
+      </Stats>
 
-      <section className="card overflow-x-auto p-0 sm:p-0">
+      <section className="overflow-x-auto rounded-2xl border border-soil-200">
         <table className="table">
           <thead><tr><th>Schedule F line</th><th>Category</th><th className="num">Year total</th></tr></thead>
           <tbody>
-            <tr><td colSpan={3} className="bg-leaf-50 font-semibold">Income</td></tr>
+            <tr className="group-row"><td colSpan={3}>Income</td></tr>
             {p.incomeLines.map((l) => <tr key={l.name}><td>{l.line}</td><td>{l.name}</td><td className="num">{money(l.total)}</td></tr>)}
             {p.uncatIn ? <tr className="bg-wheat-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatIn)}</td></tr> : null}
             <tr className="font-semibold"><td colSpan={2}>Total income</td><td className="num">{money(p.totalIncome)}</td></tr>
-            <tr><td colSpan={3} className="bg-leaf-50 font-semibold">Expenses</td></tr>
+            <tr className="group-row"><td colSpan={3}>Expenses</td></tr>
             {p.expenseLines.map((l) => <tr key={l.name}><td>{l.line}</td><td>{l.name}</td><td className="num">{money(l.total)}</td></tr>)}
             {p.uncatOut ? <tr className="bg-wheat-50"><td>Needs a category</td><td></td><td className="num">{money(p.uncatOut)}</td></tr> : null}
             <tr className="font-semibold"><td colSpan={2}>Total expenses</td><td className="num">{money(p.totalExpenses)}</td></tr>
@@ -101,28 +102,28 @@ export default async function CpaPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Other numbers for the CPA</h2>
-        <div className="card overflow-x-auto p-0 sm:p-0">
+        <h2 className="mb-3 text-xl">Other numbers for the CPA</h2>
+        <div className="overflow-x-auto rounded-2xl border border-soil-200">
           <table className="table"><tbody>
             {p.other.map((o) => <tr key={o.label}><td>{o.label}</td><td className="num">{o.money ? money(o.value) : o.value.toLocaleString("en-US")}</td></tr>)}
             <tr><td>Workers who need a 1099-NEC</td><td className="num">{p.workers1099.length ? p.workers1099.map((w) => `${w.name} (${money(w.paid)})`).join(", ") : "None"}</td></tr>
           </tbody></table>
         </div>
-        <p className="mt-2 text-xs text-stone-500">Business details for the CPA (EIN, GATE card, bank) come from <Link href="/settings" className="link">Settings</Link> and are included in the download.</p>
+        <p className="mt-2 text-[13px] text-stone-500">Business details for the CPA (EIN, GATE card, bank) come from <Link href="/settings" className="link">Settings</Link> and are included in the download.</p>
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Document checklist</h2>
+        <h2 className="mb-3 text-xl">Document checklist</h2>
         {list.length === 0 ? (
           <form action={startChecklistForYear}><input type="hidden" name="year" value={year} /><button className="btn-secondary">Start the {year} checklist</button></form>
         ) : (
-          <div className="card divide-y divide-stone-100 p-0 sm:p-0">
+          <div className="divide-y divide-soil-100 rounded-2xl border border-soil-200">
             {list.map((i) => (
-              <form key={i.id} action={setChecklistStatus} className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <form key={i.id} action={setChecklistStatus} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <input type="hidden" name="id" value={i.id} />
-                <span className="text-sm">{i.item}</span>
+                <span className="text-[15px]">{i.item}</span>
                 <span className="flex items-center gap-1.5">
-                  <select name="status" defaultValue={i.status ?? "Not yet"} className={`rounded-md border px-2 py-1 text-xs ${i.status === "Included" ? "border-leaf-200 bg-leaf-50" : "border-stone-300 bg-white"}`}>
+                  <select key={i.status} name="status" aria-label={`Status of ${i.item}`} defaultValue={i.status ?? "Not yet"} className={`input-small ${i.status === "Included" ? "border-leaf-300! bg-leaf-50!" : ""}`}>
                     {CHECKLIST_STATUS.map((s) => <option key={s}>{s}</option>)}
                   </select>
                   <button className="btn-secondary btn-small">Save</button>

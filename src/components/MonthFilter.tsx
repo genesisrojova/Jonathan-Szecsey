@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MONTHS } from "@/lib/constants";
+import { ScrollToCurrent } from "./ScrollToCurrent";
 
 export function MonthFilter({ path, month, extra }: { path: string; month: number | null; extra?: Record<string, string> }) {
   const q = (m: number | null) => {
@@ -8,14 +9,15 @@ export function MonthFilter({ path, month, extra }: { path: string; month: numbe
     const s = p.toString();
     return s ? `${path}?${s}` : path;
   };
-  const cls = (on: boolean) => `whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-leaf-700 text-white" : "bg-white text-stone-700 border border-stone-200"}`;
+  const cls = (on: boolean) =>
+    `inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap ${on ? "bg-leaf-700 text-white" : "text-stone-600 hover:bg-soil-50 hover:text-leaf-900"}`;
   return (
-    <div className="no-print -mx-3 mb-4 flex gap-1.5 overflow-x-auto px-3 pb-1">
-      <Link href={q(null)} className={cls(month == null)}>All year</Link>
+    <ScrollToCurrent className="no-print no-scrollbar -mx-4 flex min-w-0 gap-0.5 overflow-x-auto px-4 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+      <Link href={q(null)} aria-current={month == null ? "true" : undefined} className={cls(month == null)}>All year</Link>
       {MONTHS.map((m, i) => (
-        <Link key={m} href={q(i)} className={cls(month === i)}>{m}</Link>
+        <Link key={m} href={q(i)} aria-current={month === i ? "true" : undefined} className={cls(month === i)}>{m}</Link>
       ))}
-    </div>
+    </ScrollToCurrent>
   );
 }
 

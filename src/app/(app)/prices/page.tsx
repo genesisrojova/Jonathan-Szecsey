@@ -10,15 +10,22 @@ export default async function PricesPage() {
   const rows = await db.select().from(schema.prices).orderBy(asc(schema.prices.item));
   return (
     <div>
-      <PageHeader title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
+      <PageHeader art="label" title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
       {rows.length === 0 ? (
-        <Empty>No items yet.</Empty>
+        <Empty art="carrot">No items yet.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Item" }, { label: "Unit" }, { label: "Price", num: true }, { label: "Season" }, { label: "Niche?" }, { label: "Notes" }, { label: "" }]}
           rows={rows.map((p) => ({
             key: p.id,
-            cells: [p.item, p.unit ?? "", money(p.price), p.season ?? "", p.niche ?? "", p.notes ?? "", <EditLink key="e" entity="prices" id={p.id} />],
+            cells: [<span key="i" className="font-medium text-leaf-900">{p.item}</span>, p.unit ?? "", money(p.price), p.season ?? "", p.niche ?? "", p.notes ?? "", <EditLink key="e" entity="prices" id={p.id} />],
+            phone: {
+              href: `/edit/prices/${p.id}`,
+              title: p.item,
+              amount: p.price != null ? `${money(p.price)}${p.unit ? ` / ${p.unit}` : ""}` : "",
+              lines: [[p.season, p.price == null ? p.unit : null].filter(Boolean).join(" · "), p.notes],
+              foot: p.niche === "Yes" ? <span className="pill pill-green">Niche item</span> : null,
+            },
           }))}
         />
       )}

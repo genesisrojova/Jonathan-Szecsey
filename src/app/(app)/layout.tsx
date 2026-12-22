@@ -10,7 +10,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="lg:pl-60">
       <Nav year={year} userName={user.name} />
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      {/* On computers the page is a white sheet set into a cream frame. */}
+      <div className="lg:py-2 lg:pr-2">
+        <main className="bg-white pb-[calc(6rem+env(safe-area-inset-bottom))] max-lg:has-[[data-record-form]]:pb-0 lg:min-h-[calc(100dvh-1rem)] lg:rounded-2xl lg:border lg:border-soil-200 lg:pb-10">
+          <div className="mx-auto max-w-[1160px] px-4 pt-6 sm:px-8 lg:px-10 lg:pt-9">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

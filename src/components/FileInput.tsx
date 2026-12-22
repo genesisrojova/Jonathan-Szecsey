@@ -53,7 +53,7 @@ export function FileInput({ name, label, existingId }: { name: string; label: st
       {existingId ? (
         <div className="mb-2 flex flex-wrap items-center gap-3 text-sm">
           <a className="link" href={`/files/${existingId}`} target="_blank" rel="noopener">View current file</a>
-          <label className="flex items-center gap-1 text-stone-600">
+          <label className="flex items-center gap-2 text-stone-600">
             <input type="checkbox" name={`${name}__remove`} value="1" checked={remove} onChange={(e) => setRemove(e.target.checked)} />
             Remove it
           </label>
@@ -66,7 +66,7 @@ export function FileInput({ name, label, existingId }: { name: string; label: st
         type="file"
         accept="image/*,application/pdf"
         onChange={onChange}
-        className="block w-full text-sm text-stone-700 file:mr-3 file:rounded-lg file:border-0 file:bg-leaf-100 file:px-4 file:py-2.5 file:font-semibold file:text-leaf-800"
+        className="block w-full cursor-pointer rounded-xl border border-dashed border-soil-300 bg-soil-50 p-3 text-sm text-stone-600 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-leaf-700 file:px-4 file:font-medium file:text-white hover:border-stone-400"
       />
       <p className="hint">{status || "On a phone you can take a photo straight from the camera. Photos or PDFs, up to 4 MB."}</p>
     </div>

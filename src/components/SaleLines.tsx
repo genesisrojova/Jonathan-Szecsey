@@ -30,11 +30,9 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
     if (used.length) {
       amount.value = sum.toFixed(2);
       amount.readOnly = true;
-      amount.classList.add("bg-stone-50");
-    } else {
+          } else {
       amount.readOnly = false;
-      amount.classList.remove("bg-stone-50");
-    }
+          }
   }, [sum, used.length]);
 
   const update = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -47,18 +45,18 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
   }
 
   return (
-    <fieldset className="rounded-xl border border-stone-200 p-3">
-      <legend className="label px-1">Items</legend>
+    <fieldset className="rounded-2xl bg-soil-50 p-4">
+      <legend className="float-left mb-2 w-full font-display text-[17px] font-semibold text-leaf-900">Items</legend>
       <input type="hidden" name="__lines" value={JSON.stringify(used)} />
-      <div className="space-y-3">
+      <div className="clear-both space-y-4">
         {lines.map((l, i) => (
-          <div key={i} className="grid grid-cols-6 gap-2 border-b border-stone-100 pb-3 last:border-0 last:pb-0 sm:grid-cols-12 sm:items-end">
+          <div key={i} className="grid grid-cols-6 gap-2 border-b border-soil-200 pb-4 last:border-0 last:pb-0 sm:grid-cols-12 sm:items-end">
             <div className="col-span-6 sm:col-span-4">
-              <label className="hint" htmlFor={`li-item-${i}`}>Item</label>
+              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-item-${i}`}>Item</label>
               {priceList.length ? (
                 <select
                   aria-label="Pick from price list"
-                  className="input mb-1"
+                  className="input mb-2"
                   value={l.priceId != null ? String(l.priceId) : ""}
                   onChange={(e) => pick(i, e.target.value)}
                 >
@@ -80,21 +78,21 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
               />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="hint" htmlFor={`li-qty-${i}`}>How many</label>
+              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-qty-${i}`}>How many</label>
               <input id={`li-qty-${i}`} className="input" inputMode="decimal" placeholder="6" value={l.qty} onChange={(e) => update(i, { qty: e.target.value })} />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="hint" htmlFor={`li-unit-${i}`}>Unit</label>
+              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-unit-${i}`}>Unit</label>
               <input id={`li-unit-${i}`} className="input" placeholder="lb" value={l.unit} onChange={(e) => update(i, { unit: e.target.value })} />
             </div>
             <div className="col-span-2 sm:col-span-2">
-              <label className="hint" htmlFor={`li-price-${i}`}>Price each ($)</label>
+              <label className="mb-1 block text-[13px] text-stone-600" htmlFor={`li-price-${i}`}>Price each ($)</label>
               <input id={`li-price-${i}`} className="input" inputMode="decimal" placeholder="8.00" value={l.unitPrice} onChange={(e) => update(i, { unitPrice: e.target.value })} />
             </div>
             <div className="col-span-6 flex items-center justify-between gap-2 sm:col-span-2 sm:flex-col sm:items-end">
               <span className="text-sm font-semibold tabular-nums">{filled(l) ? usd(total(l)) : ""}</span>
               {lines.length > 1 ? (
-                <button type="button" className="text-xs text-red-700 underline" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
+                <button type="button" className="min-h-9 text-sm text-clay-700 underline underline-offset-2" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>
                   Remove
                 </button>
               ) : null}

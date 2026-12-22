@@ -24,7 +24,7 @@ export function LoginForm() {
 }
 
 const Msg = ({ state }: { state: FormState }) =>
-  state?.error ? <p className="text-sm text-red-700" role="alert">{state.error}</p> : state?.ok ? <p className="text-sm text-leaf-700" role="status">{state.ok}</p> : null;
+  state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : state?.ok ? <p className="text-sm text-leaf-700" role="status">{state.ok}</p> : null;
 
 export function ForgotEmailForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(requestPasswordReset, undefined);

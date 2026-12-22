@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "@vercel/blob": "^3.0.0",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",

@@ -1,35 +1,39 @@
 @import "tailwindcss";
 
-/* Abundant Harvest: Jonathan's colors. Greens and soil brown, sky blue for links and focus,
-   marigold for "needs attention", terracotta for problems, on a warm cream page. */
+/* Abundant Harvest: Jonathan's colors. A white working surface framed in cream, forest green for the
+   brand and main actions, sky blue for links and focus, marigold for "needs attention",
+   terracotta for problems. */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-funnel), var(--font-text), ui-sans-serif, sans-serif;
 
   /* Greens: #3F8F3A leaf, #1F5E3B forest, #1E2A1F near-black */
-  --color-leaf-50: #eef6ed;
-  --color-leaf-100: #dcecda;
-  --color-leaf-200: #bcdab8;
-  --color-leaf-300: #8fc28a;
+  --color-leaf-50: #f0f6ee;
+  --color-leaf-100: #dfedda;
+  --color-leaf-200: #bfe3b4;
+  --color-leaf-300: #93c78a;
   --color-leaf-600: #3f8f3a;
   --color-leaf-700: #1f5e3b;
   --color-leaf-800: #184b2f;
   --color-leaf-900: #1e2a1f;
 
-  /* Cream page and soil brown #5A3A22 */
+  /* Cream #F5F1E8 and soil brown #5A3A22 */
   --color-soil-50: #f5f1e8;
-  --color-soil-100: #ede6d7;
-  --color-soil-200: #ded3bd;
+  --color-soil-100: #eee8db;
+  --color-soil-200: #e2dacb;
+  --color-soil-300: #cbbfa9;
   --color-soil-600: #7a5636;
   --color-soil-700: #5a3a22;
 
-  /* Warm text greys that lean brown */
-  --color-stone-300: #cdc1ab;
-  --color-stone-400: #a99a82;
-  --color-stone-500: #7c6a56;
-  --color-stone-600: #665441;
-  --color-stone-700: #5a3a22;
-  --color-stone-800: #2a2f26;
+  /* Quiet text greys with a little green in them */
+  --color-stone-100: #eee8db;
+  --color-stone-200: #e2dacb;
+  --color-stone-300: #cbbfa9;
+  --color-stone-400: #8b8d80;
+  --color-stone-500: #666b60;
+  --color-stone-600: #535a4f;
+  --color-stone-700: #3c4439;
+  --color-stone-800: #2a342a;
   --color-stone-900: #1e2a1f;
 
   /* Sky blue #3A8FD1 */
@@ -39,59 +43,109 @@
   --color-sky-600: #3a8fd1;
   --color-sky-700: #2a6fa6;
 
-  /* Terracotta #B5562E */
-  --color-clay-50: #fbefe9;
+  /* Terracotta */
+  --color-clay-50: #fbf0ea;
   --color-clay-100: #f4d8cc;
   --color-clay-600: #b5562e;
-  --color-clay-700: #8e3f21;
+  --color-clay-700: #96421f;
 
-  /* Marigold #E0A526 */
+  /* Marigold #E8A33D */
   --color-wheat-50: #fdf5e6;
   --color-wheat-100: #f8e2b8;
-  --color-wheat-500: #e0a526;
+  --color-wheat-500: #e8a33d;
   --color-wheat-700: #7a5608;
 }
 
-html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-soil-50 font-sans text-stone-800 antialiased; }
-h1, h2, h3 { @apply text-leaf-900; }
-h1 { @apply font-serif tracking-tight; }
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-stone-800 antialiased lg:bg-soil-50; }
+  h1, h2, h3 { @apply font-display text-leaf-900; }
+  h1 { @apply text-[30px] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[36px]; }
+  h2 { @apply text-[17px] leading-snug font-semibold tracking-[-0.012em]; }
+  summary { @apply cursor-pointer; }
+  :focus-visible { outline: 2px solid var(--color-sky-600); outline-offset: 2px; }
+  ::selection { background: var(--color-leaf-200); }
+  input[type="checkbox"] { accent-color: var(--color-leaf-700); width: 18px; height: 18px; }
+}
 
-.input {
-  @apply block w-full rounded-lg border border-soil-200 bg-white px-3 py-2.5 text-base text-stone-900 shadow-xs
-         placeholder:text-stone-400 focus:border-sky-600 focus:ring-3 focus:ring-sky-100 focus:outline-none;
+@layer components {
+  .input {
+    @apply block min-h-12 w-full rounded-xl border border-soil-300 bg-white px-3.5 py-2.5 text-base text-stone-900 transition-shadow
+           placeholder:text-stone-400 hover:border-stone-400 focus:border-leaf-700 focus:ring-4 focus:ring-leaf-100 focus:outline-none
+           sm:min-h-11 sm:text-[15px];
+  }
+  .input-small {
+    @apply h-10 rounded-lg border border-soil-300 bg-white px-2.5 text-base text-stone-900 placeholder:text-stone-400 hover:border-stone-400
+           focus:border-leaf-700 focus:ring-4 focus:ring-leaf-100 focus:outline-none sm:h-9 sm:text-[13px];
+  }
+  select.input, select.input-small {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23535a4f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 1.1rem;
+    padding-right: 2.1rem;
+  }
+  .select-on-dark {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    background-size: 1.1rem;
+  }
+  input[type="date"].input, input[type="date"].input-small { appearance: none; text-align: left; }
+  input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .input[readonly] { @apply bg-soil-50; }
+
+  .label { @apply mb-1.5 block text-sm font-medium text-stone-800; }
+  .hint { @apply mt-1.5 text-[13px] leading-relaxed text-stone-500; }
+
+  .btn, .btn-secondary, .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4.5 text-[15px] font-medium whitespace-nowrap
+           transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:opacity-60 sm:min-h-10 sm:text-sm;
+  }
+  .btn { @apply bg-leaf-700 text-white hover:bg-leaf-800; }
+  .btn-secondary { @apply border border-soil-300 bg-white text-leaf-900 hover:border-stone-400 hover:bg-soil-50; }
+  .btn-danger { @apply bg-clay-700 text-white hover:bg-clay-600; }
+  .btn-small { @apply min-h-9 rounded-lg px-3 text-[13px] sm:min-h-8; }
+
+  .card { @apply rounded-2xl border border-soil-200 bg-white p-5 sm:p-6; }
+
+  .table { @apply w-full border-collapse text-sm; }
+  .table th { @apply border-b border-soil-200 bg-white px-4 py-3 text-left text-[13px] font-medium whitespace-nowrap text-stone-500; }
+  .table td { @apply border-b border-soil-100 px-4 py-3.5 align-top; }
+  .table tbody tr { @apply transition-colors hover:bg-soil-50/60; }
+  .table tr:last-child td { @apply border-b-0; }
+  .table .group-row td { @apply bg-soil-50 py-2 text-[13px] font-semibold text-leaf-900; }
+  .num { @apply text-right whitespace-nowrap tabular-nums; }
+  .table th.num { @apply text-right; }
+
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] leading-5 font-medium whitespace-nowrap; }
+  .pill-red { @apply bg-clay-50 text-clay-700; }
+  .pill-amber { @apply bg-wheat-50 text-wheat-700; }
+  .pill-green { @apply bg-leaf-50 text-leaf-700; }
+  .pill-grey { @apply bg-soil-50 text-stone-600; }
+
+  .link { @apply font-medium text-sky-700 underline decoration-sky-200 underline-offset-[3px] hover:decoration-sky-600; }
+
+  .notice { @apply rounded-xl bg-wheat-50 px-4 py-3 text-sm leading-relaxed text-wheat-700; }
 }
-.label { @apply mb-1.5 block text-sm font-medium text-stone-700; }
-.hint { @apply mt-1 text-xs leading-relaxed text-stone-500; }
-.btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg bg-leaf-700 px-4 py-2.5 text-sm font-semibold text-white
-         shadow-sm transition-colors hover:bg-leaf-800 focus:ring-3 focus:ring-sky-200 focus:outline-none disabled:opacity-60;
+
+/* Phone sheets (Add and More) slide up from the bottom. */
+.sheet { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; }
+.sheet::backdrop { background: rgb(30 42 31 / 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .sheet[open]::backdrop { animation: sheet-fade 200ms ease-out; }
 }
-.btn-secondary {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-soil-200 bg-white px-4 py-2.5 text-sm font-semibold
-         text-leaf-800 shadow-xs transition-colors hover:border-leaf-200 hover:bg-leaf-50 focus:ring-3 focus:ring-sky-200 focus:outline-none;
-}
-.btn-small { @apply rounded-md px-2.5 py-1.5 text-xs; }
-.btn-danger {
-  @apply inline-flex items-center justify-center rounded-lg bg-clay-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-clay-600;
-}
-.card { @apply rounded-2xl border border-soil-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(30,42,31,0.05)] sm:p-5; }
-.table { @apply w-full border-collapse text-sm; }
-.table th { @apply border-b border-soil-200 bg-sky-50 px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider text-stone-600 uppercase; }
-.table td { @apply border-b border-soil-100 px-3 py-2.5 align-top; }
-.table tbody tr:hover td { @apply bg-soil-50/60; }
-.table tr:last-child td { @apply border-b-0; }
-.num { @apply text-right tabular-nums whitespace-nowrap; }
-.pill { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset; }
-.pill-red { @apply bg-clay-50 text-clay-700 ring-clay-100; }
-.pill-amber { @apply bg-wheat-50 text-wheat-700 ring-wheat-100; }
-.pill-green { @apply bg-leaf-50 text-leaf-700 ring-leaf-100; }
-.pill-grey { @apply bg-soil-50 text-stone-600 ring-soil-200; }
-.link { @apply font-medium text-sky-700 underline decoration-sky-200 underline-offset-2 hover:decoration-sky-600; }
-.eyebrow { @apply text-xs font-semibold tracking-wider text-soil-700 uppercase; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-fade { from { opacity: 0; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
-  .card { box-shadow: none; border: none; padding: 0; }
+  .card { border: none; padding: 0; }
 }

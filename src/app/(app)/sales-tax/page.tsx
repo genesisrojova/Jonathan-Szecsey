@@ -13,12 +13,12 @@ type Filing = typeof schema.salesTaxFilings.$inferSelect;
 
 function FilingForm({ year, period, f }: { year: number; period: string; f?: Filing }) {
   return (
-    <form action={saveSalesTaxFiling} className="flex flex-wrap items-center gap-1.5">
+    <form action={saveSalesTaxFiling} className="flex items-center gap-1.5">
       <input type="hidden" name="year" value={year} />
       <input type="hidden" name="period" value={period} />
-      <input name="filedOn" type="date" defaultValue={f?.filedOn ?? ""} aria-label="Filed on" className="rounded-md border border-stone-300 px-2 py-1 text-xs" />
-      <input name="paid" inputMode="decimal" defaultValue={f?.paid ?? ""} placeholder="Paid $" aria-label="Paid" className="w-20 rounded-md border border-stone-300 px-2 py-1 text-xs" />
-      <input name="confirmation" defaultValue={f?.confirmation ?? ""} placeholder="Confirmation #" aria-label="Confirmation number" className="w-28 rounded-md border border-stone-300 px-2 py-1 text-xs" />
+      <input name="filedOn" type="date" defaultValue={f?.filedOn ?? ""} aria-label="Filed on" className="input-small w-36" />
+      <input name="paid" inputMode="decimal" defaultValue={f?.paid ?? ""} placeholder="Paid $" aria-label="Paid" className="input-small w-20" />
+      <input name="confirmation" defaultValue={f?.confirmation ?? ""} placeholder="Confirmation #" aria-label="Confirmation number" className="input-small w-32" />
       <button className="btn-secondary btn-small">Save</button>
     </form>
   );
@@ -35,16 +35,17 @@ export default async function SalesTaxPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        art="statehouse"
         title={`Sales tax ${year}`}
         intro="Only needed if the CPA says to register for Georgia sales tax. Sales to restaurants with an ST-5 on file are resale, not taxable. Returns are usually due the 20th of the month after the period (CPA to confirm)."
       />
-      <div className="card text-sm">
+      <div className="rounded-xl bg-soil-50 px-4 py-3 text-[15px]">
         Filing frequency: <strong>{freq}</strong>. Change it in <Link href="/settings" className="link">Settings</Link> once Georgia DOR assigns one.
       </div>
 
       {showMonthly && (
-        <section className="card overflow-x-auto p-0 sm:p-0">
-          <table className="table">
+        <section className="overflow-x-auto rounded-2xl border border-soil-200">
+          <table className="table [&_td]:align-middle">
             <thead>
               <tr>
                 <th>Month</th><th className="num">All sales</th><th className="num">Taxable</th><th className="num">Resale / exempt</th><th className="num">Tax collected</th><th>Return due</th><th>Filed / paid</th>
@@ -71,9 +72,9 @@ export default async function SalesTaxPage() {
       )}
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">By quarter</h2>
-        <div className="card overflow-x-auto p-0 sm:p-0">
-          <table className="table">
+        <h2 className="mb-3 text-xl">By quarter</h2>
+        <div className="overflow-x-auto rounded-2xl border border-soil-200">
+          <table className="table [&_td]:align-middle">
             <thead>
               <tr>
                 <th>Quarter</th><th className="num">All sales</th><th className="num">Taxable</th><th className="num">Resale / exempt</th><th className="num">Tax collected</th><th>Return due</th>{!showMonthly && <th>Filed / paid</th>}

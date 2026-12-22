@@ -1,7 +1,9 @@
-import { logout, setViewYear } from "@/app/actions";
-import { CurrentPageName, NavLinks, type NavGroup } from "./NavLinks";
+import Link from "next/link";
+import { logout } from "@/app/actions";
+import { NavLinks, type NavGroup } from "./NavLinks";
 import { Icon } from "./Icon";
-import { MobileMenu } from "./MobileMenu";
+import { PhoneBar } from "./PhoneBar";
+import { YearSelect } from "./YearSelect";
 
 export const NAV: NavGroup[] = [
   { items: [{ href: "/", label: "Dashboard", icon: "dashboard" }] },
@@ -33,28 +35,13 @@ export const NAV: NavGroup[] = [
   { items: [{ href: "/settings", label: "Settings", icon: "settings" }] },
 ];
 
-function Brand({ small }: { small?: boolean }) {
+function SignOut({ className }: { className: string }) {
   return (
-    <div className="flex items-center">
-      <div className="leading-tight">
-        <div className={`font-serif font-semibold text-white ${small ? "text-base" : "text-[17px]"}`}>Abundant Harvest</div>
-        {!small && <div className="text-[11px] tracking-wide text-leaf-300">Farm books &amp; taxes</div>}
-      </div>
-    </div>
-  );
-}
-
-function YearPicker({ year }: { year: number }) {
-  const years = [year - 1, year, year + 1];
-  return (
-    <form action={setViewYear} className="flex items-center gap-2">
-      <label htmlFor="year" className="text-xs font-medium text-leaf-300">Year</label>
-      <select id="year" name="year" defaultValue={year} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 text-sm text-white">
-        {years.map((y) => (
-          <option key={y} value={y} className="text-stone-900">{y}</option>
-        ))}
-      </select>
-      <button className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/20">Go</button>
+    <form action={logout}>
+      <button className={className}>
+        <Icon name="signOut" className="h-[18px] w-[18px]" />
+        Sign out
+      </button>
     </form>
   );
 }
@@ -62,47 +49,36 @@ function YearPicker({ year }: { year: number }) {
 export function Nav({ year, userName }: { year: number; userName: string }) {
   return (
     <>
-      {/* Phone and tablet */}
-      <header className="no-print sticky top-0 z-20 bg-leaf-700 text-white shadow-md lg:hidden">
-        <MobileMenu
-          summary={
-            <>
-              <Brand small />
-              <span className="flex items-center gap-3">
-                <CurrentPageName groups={NAV} />
-                <span className="rounded-lg border border-white/15 p-1.5 group-open:bg-white/10" aria-label="Menu">
-                  <Icon name="menu" className="h-5 w-5" />
-                </span>
-              </span>
-            </>
-          }
-        >
-          <div className="px-3 pb-3">
-            <NavLinks groups={NAV} compact />
-          </div>
-          <div className="flex items-center justify-between border-t border-white/10 px-4 py-3">
-            <YearPicker year={year} />
-            <form action={logout}>
-              <button className="text-sm text-leaf-200 underline underline-offset-2">Sign out</button>
-            </form>
-          </div>
-        </MobileMenu>
+      {/* Phone and tablet: brand bar on top, tab bar at the bottom. */}
+      <header className="no-print sticky top-0 z-20 bg-leaf-700 pt-[env(safe-area-inset-top)] text-white lg:hidden">
+        <div className="flex h-14 items-center justify-between px-4 sm:px-8">
+          <Link href="/" className="font-display text-[19px] font-semibold tracking-[-0.02em]">Abundant Harvest</Link>
+          <YearSelect year={year} id="year-phone" dark />
+        </div>
       </header>
+      <PhoneBar groups={NAV}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="truncate text-sm text-stone-500">Signed in as {userName}</span>
+          <SignOut className="btn-secondary" />
+        </div>
+      </PhoneBar>
+
       {/* Computer */}
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-leaf-700 text-white lg:flex">
-        <div className="px-5 pt-6 pb-7">
-          <Brand />
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col lg:flex">
+        <div className="px-6 pt-7 pb-6">
+          <Link href="/" className="block font-display text-[21px] leading-tight font-semibold tracking-[-0.025em] text-leaf-700">Abundant Harvest</Link>
+          <div className="mt-0.5 text-[13px] text-stone-500">Farm books and taxes</div>
         </div>
         <div className="flex-1 overflow-y-auto px-3">
           <NavLinks groups={NAV} />
         </div>
-        <div className="space-y-3 border-t border-white/10 px-5 py-4">
-          <YearPicker year={year} />
-          <div className="flex items-center justify-between text-xs text-leaf-200">
-            <span className="truncate">{userName}</span>
-            <form action={logout}>
-              <button className="underline underline-offset-2 hover:text-white">Sign out</button>
-            </form>
+        <div className="space-y-2 px-3 pt-3 pb-4">
+          <div className="px-3">
+            <YearSelect year={year} id="year" />
+          </div>
+          <div className="flex items-center justify-between gap-2 px-3 pt-1 text-sm">
+            <span className="truncate text-stone-600">{userName}</span>
+            <SignOut className="flex min-h-9 items-center gap-1.5 whitespace-nowrap text-stone-600 hover:text-leaf-900" />
           </div>
         </div>
       </aside>
