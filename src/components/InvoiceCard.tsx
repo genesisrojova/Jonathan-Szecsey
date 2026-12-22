@@ -21,13 +21,13 @@ export async function InvoiceCard({ id }: { id: number }) {
     `Jonathan, ${biz}`,
   ].join("\n");
   return (
-    <section className="card no-print">
-      <h2 className="mb-1 font-semibold">{title}</h2>
+    <section className="no-print rounded-2xl bg-soil-50 p-5 sm:p-6">
+      <h2 className="mb-1">{title}</h2>
       <p className="mb-3 text-sm text-stone-600">
         A PDF made from this sale. Save changes first, then send it.
         {customer && !customerEmail(customer) ? " Add an email on the customer to fill in the To line." : ""}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         <a href={`/invoice/${id}`} target="_blank" rel="noopener" className="btn-secondary">Open PDF</a>
         <EmailFiles
           label={credit ? "Email credit" : "Email invoice"}

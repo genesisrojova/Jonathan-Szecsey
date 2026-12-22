@@ -8,12 +8,12 @@ export default function ForgotPage() {
   const email = emailConfigured();
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold">Forgot your password?</h2>
+      <h1>Forgot your password?</h1>
       {email ? (
         <>
           <ForgotEmailForm />
           <details>
-            <summary className="cursor-pointer text-sm font-semibold text-leaf-700">Use a recovery code instead</summary>
+            <summary className="text-[15px] font-medium text-leaf-700">Use a recovery code instead</summary>
             <div className="mt-3"><RecoveryCodeForm /></div>
           </details>
         </>

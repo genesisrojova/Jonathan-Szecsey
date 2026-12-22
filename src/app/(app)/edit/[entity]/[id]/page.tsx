@@ -5,6 +5,7 @@ import { RecordForm } from "@/components/RecordForm";
 import { DeleteButton, PageHeader } from "@/components/ui";
 import { InvoiceCard } from "@/components/InvoiceCard";
 import { todayISO } from "@/lib/format";
+import { ENTITY_ART } from "@/components/entity-art";
 import { PriceHelper, priceOptions } from "@/components/PriceHelper";
 
 export default async function EditPage({ params }: { params: Promise<{ entity: string; id: string }> }) {
@@ -23,9 +24,9 @@ export default async function EditPage({ params }: { params: Promise<{ entity: s
   if (!record) notFound();
   const lines = saved.map((l) => ({ priceId: l.priceId, item: l.item, unit: l.unit ?? "", qty: String(+l.qty.toFixed(2)), unitPrice: l.unitPrice.toFixed(2) }));
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title={`Edit ${def.singular}`} />
-      <div className="card">
+    <div className="mx-auto max-w-3xl space-y-6 pb-8">
+      <PageHeader title={`Edit ${def.singular}`} art={ENTITY_ART[entity]} back={{ href: def.listPath, label: def.title }} />
+      <div>
         <RecordForm entity={entity} record={record} refs={refs} today={todayISO()} priceList={priceList} lines={lines} />
       </div>
       {sales ? <InvoiceCard id={n} /> : null}

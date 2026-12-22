@@ -10,5 +10,10 @@ export default async function LoginPage() {
   if (await currentUser()) redirect("/");
   const [{ count }] = await db.select({ count: sql<number>`count(*)::int` }).from(schema.users);
   if (count === 0) redirect("/setup");
-  return <LoginForm />;
+  return (
+    <>
+      <h1 className="mb-6">Sign in</h1>
+      <LoginForm />
+    </>
+  );
 }

@@ -1,4 +1,4 @@
-import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat, Stats } from "@/components/ui";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, workerTotals } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
@@ -15,6 +15,7 @@ export default async function LaborPage() {
     <div className="space-y-8">
       <div>
         <PageHeader
+          art="farmer"
           title={`Paid help ${d.year}`}
           intro={`${ENTITIES.labor.intro} ${ENTITIES.workers.intro} Anyone paid ${money(d.settings.threshold1099)} or more in the year needs a 1099-NEC by January 31.`}
           actions={
@@ -24,14 +25,14 @@ export default async function LaborPage() {
             </>
           }
         />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stats>
           <Stat label="Paid this year" value={money(total)} />
           <Stat label="Need a 1099" value={String(need.length)} tone={need.length ? "amber" : undefined} note={`Threshold ${money(d.settings.threshold1099)}, set in Settings. CPA to confirm.`} />
-        </div>
+        </Stats>
       </div>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Workers</h2>
+        <h2 className="mb-3 text-xl">Workers</h2>
         {workers.length === 0 ? (
           <Empty>Add each person you pay once, then log payments.</Empty>
         ) : (
@@ -41,20 +42,32 @@ export default async function LaborPage() {
               key: w.id,
               tone: w.needs1099 && w.w9OnFile !== "Yes" ? "red" : undefined,
               cells: [
-                w.name,
+                <span key="n" className="font-medium text-leaf-900">{w.name}</span>,
                 w.contact ?? "",
                 w.w9OnFile === "Yes" ? <span className="pill pill-green">Yes {w.fileId ? <FileLink id={w.fileId} label="view" /> : null}</span> : <span className="pill pill-amber">{w.w9OnFile ?? "Not yet"}</span>,
                 money(w.paid),
                 w.needs1099 ? <span className="pill pill-red">Yes, by Jan 31</span> : "No",
                 <EditLink key="e" entity="workers" id={w.id} />,
               ],
+              phone: {
+                href: `/edit/workers/${w.id}`,
+                title: w.name,
+                amount: money(w.paid),
+                lines: [w.contact],
+                foot: (
+                  <>
+                    {w.w9OnFile === "Yes" ? <span className="pill pill-green">W-9 on file {w.fileId ? <FileLink id={w.fileId} label="view" /> : null}</span> : <span className="pill pill-amber">W-9: {w.w9OnFile ?? "Not yet"}</span>}
+                    {w.needs1099 ? <span className="pill pill-red">1099 by Jan 31</span> : <span className="pill pill-grey">No 1099 needed</span>}
+                  </>
+                ),
+              },
             }))}
           />
         )}
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-semibold">Payments</h2>
+        <h2 className="mb-3 text-xl">Payments</h2>
         {d.labor.length === 0 ? (
           <Empty>No payments logged for this year.</Empty>
         ) : (
@@ -63,6 +76,13 @@ export default async function LaborPage() {
             rows={d.labor.map((l) => ({
               key: l.id,
               cells: [fmtDate(l.date), (l.workerId && d.workerById.get(l.workerId)?.name) || "", l.description ?? "", money(l.amount), l.paidWith ?? "", <EditLink key="e" entity="labor" id={l.id} />],
+              phone: {
+                href: `/edit/labor/${l.id}`,
+                date: l.date,
+                title: (l.workerId && d.workerById.get(l.workerId)?.name) || "Payment",
+                amount: money(l.amount),
+                lines: [l.description, l.paidWith],
+              },
             }))}
           />
         )}

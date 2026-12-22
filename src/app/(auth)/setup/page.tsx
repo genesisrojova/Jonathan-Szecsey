@@ -10,7 +10,8 @@ export default async function SetupPage() {
   if (count > 0) redirect("/login");
   return (
     <>
-      <p className="mb-4 text-sm text-stone-600">Create the first login. You can add more people later in Settings.</p>
+      <h1 className="mb-3">First-time setup</h1>
+      <p className="mb-6 text-sm text-stone-600">Create the first login. You can add more people later in Settings.</p>
       <SetupForm />
     </>
   );

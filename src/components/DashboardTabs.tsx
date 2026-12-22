@@ -9,42 +9,33 @@ const TABS = [
   { href: "/dashboard/to-do", label: "To-do & email" },
 ];
 
-/** Splits the dashboard into short pages that each fit on one screen. */
-export function DashboardTabs() {
+/** Header shared by the three dashboard pages. On phones the tabs carry on from the green top bar. */
+export function DashboardHeader({ year }: { year: number }) {
   const path = usePathname();
   return (
-    <nav aria-label="Dashboard pages" className="no-print -mx-1 flex gap-1 overflow-x-auto rounded-xl bg-soil-100/70 p-1">
-      {TABS.map((t) => {
-        const on = path === t.href;
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={on ? "page" : undefined}
-            className={`flex-1 rounded-lg px-3 py-1.5 text-center text-[13px] font-semibold whitespace-nowrap transition-colors ${
-              on ? "bg-white text-leaf-800 shadow-sm" : "text-stone-600 hover:bg-white/60 hover:text-leaf-800"
-            }`}
-          >
-            {t.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-/** Small header shared by the three dashboard pages. */
-export function DashboardHeader({ year, actions }: { year: number; actions?: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="eyebrow">{year}</div>
-          <h1 className="text-2xl leading-tight font-semibold sm:text-[28px]">Dashboard</h1>
-        </div>
-        {actions}
-      </div>
-      <DashboardTabs />
+    <div className="-mx-4 -mt-6 bg-leaf-700 px-2 sm:-mx-8 sm:px-6 lg:mx-0 lg:mt-0 lg:flex lg:items-end lg:justify-between lg:border-b lg:border-soil-200 lg:bg-transparent lg:px-0">
+      <h1 className="sr-only lg:not-sr-only lg:pb-4!">
+        Dashboard<span className="text-stone-400"> {year}</span>
+      </h1>
+      <nav aria-label="Dashboard pages" className="no-print flex justify-between lg:gap-7">
+        {TABS.map((t) => {
+          const on = path === t.href;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={on ? "page" : undefined}
+              className={`-mb-px flex min-h-11 items-center border-b-2 px-2 text-sm font-medium whitespace-nowrap transition-colors lg:px-0.5 ${
+                on
+                  ? "border-wheat-500 text-white lg:border-leaf-700 lg:text-leaf-900"
+                  : "border-transparent text-leaf-200 hover:text-white lg:text-stone-600 lg:hover:text-leaf-900"
+              }`}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

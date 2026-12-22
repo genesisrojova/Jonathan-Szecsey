@@ -1,6 +1,6 @@
-import Link from "next/link";
-import { AddButton, ExcelButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat } from "@/components/ui";
+import { AddButton, ExcelButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Segments, Stat, Stats } from "@/components/ui";
 import { MonthFilter, parseMonth } from "@/components/MonthFilter";
+import { Toolbar } from "@/components/Toolbar";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
@@ -21,18 +21,22 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <PageHeader art="receipt" title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
+      <Stats>
         <Stat label="Expenses shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Missing a receipt" value={String(missing)} tone={missing ? "amber" : "green"} />
-      </div>
-      <div className="no-print mb-3 flex gap-3 text-sm">
-        <Link href={month != null ? `/expenses?month=${month + 1}` : "/expenses"} className={!missingOnly ? "font-semibold" : "link"}>All</Link>
-        <Link href={`/expenses?show=missing${month != null ? `&month=${month + 1}` : ""}`} className={missingOnly ? "font-semibold" : "link"}>Missing receipt</Link>
-      </div>
-      <MonthFilter path="/expenses" month={month} extra={missingOnly ? { show: "missing" } : {}} />
+      </Stats>
+      <Toolbar>
+        <Segments
+          items={[
+            { href: month != null ? `/expenses?month=${month + 1}` : "/expenses", label: "All", on: !missingOnly },
+            { href: `/expenses?show=missing${month != null ? `&month=${month + 1}` : ""}`, label: "Missing receipt", on: missingOnly },
+          ]}
+        />
+        <MonthFilter path="/expenses" month={month} extra={missingOnly ? { show: "missing" } : {}} />
+      </Toolbar>
       {rows.length === 0 ? (
-        <Empty>No expenses here yet. Snap a receipt and tap “Add expense”.</Empty>
+        <Empty art="receipt">No expenses here yet. Snap a receipt and tap “Add expense”.</Empty>
       ) : (
         <ResponsiveTable
           head={[{ label: "Date" }, { label: "Vendor" }, { label: "What" }, { label: "Category" }, { label: "Amount", num: true }, { label: "Paid with" }, { label: "Receipt" }, { label: "" }]}
@@ -40,7 +44,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             key: e.id,
             cells: [
               fmtDate(e.date),
-              e.vendor ?? "",
+              <span key="v" className="font-medium text-leaf-900">{e.vendor}</span>,
               e.description ?? "",
               e.category ?? <span className="pill pill-amber">No category</span>,
               e.amount < 0 ? <span key="a">{money(e.amount)} <span className="pill pill-grey">Refund</span></span> : money(e.amount),
@@ -48,6 +52,21 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
               e.fileId ? <FileLink id={e.fileId} /> : <span className="pill pill-red">Missing</span>,
               <EditLink key="e" entity="expenses" id={e.id} />,
             ],
+            phone: {
+              href: `/edit/expenses/${e.id}`,
+              date: e.date,
+              title: e.vendor || e.description || e.category || "Expense",
+              amount: money(e.amount),
+              lines: [e.vendor ? e.description : null, [e.category, e.paidWith].filter(Boolean).join(" · ")],
+              foot: (
+                <>
+                  {e.fileId ? <FileLink id={e.fileId} label="View receipt" /> : <span className="pill pill-red">Missing receipt</span>}
+                  {e.category ? null : <span className="pill pill-amber">No category</span>}
+                  {e.paidWith && PERSONAL_PAID_WITH.includes(e.paidWith) ? <span className="pill pill-amber">Personal</span> : null}
+                  {e.amount < 0 ? <span className="pill pill-grey">Refund</span> : null}
+                </>
+              ),
+            },
           }))}
         />
       )}

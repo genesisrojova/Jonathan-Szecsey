@@ -11,7 +11,7 @@ type Option = { id: number; name: string };
 
 function Submit({ label, pending }: { label: string; pending: boolean }) {
   return (
-    <button className="btn w-full sm:w-auto" disabled={pending}>
+    <button className="btn flex-[2] sm:flex-none" disabled={pending}>
       {pending ? "Saving…" : label}
     </button>
   );
@@ -46,7 +46,8 @@ export function RecordForm({
 
   return (
     <form
-      className="space-y-4"
+      data-record-form
+      className="space-y-6"
       onSubmit={(e) => {
         // Submit by hand so the form keeps what was typed if the server sends back an error.
         e.preventDefault();
@@ -58,7 +59,7 @@ export function RecordForm({
       {id ? <input type="hidden" name="__id" value={id} /> : null}
       {back ? <input type="hidden" name="__back" value={back} /> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
         {def.fields.map((f) => {
           let raw = record?.[f.name];
           if (f.virtual && f.name === "kind") raw = record ? (isCredit ? f.options![1] : f.options![0]) : undefined;
@@ -132,10 +133,10 @@ export function RecordForm({
         })}
       </div>
 
-      {state?.error ? <p className="rounded-lg bg-clay-50 px-3 py-2 text-sm text-clay-700" role="alert">{state.error}</p> : null}
+      {state?.error ? <p className="rounded-xl bg-clay-50 px-4 py-3 text-sm text-clay-700" role="alert">{state.error}</p> : null}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-        <Link href={back ?? def.listPath} className="btn-secondary w-full sm:w-auto">Cancel</Link>
+      <div className="no-print sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-soil-200 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:px-0 sm:pt-5">
+        <Link href={back ?? def.listPath} className="btn-secondary flex-1 sm:flex-none">Cancel</Link>
         <Submit pending={pending} label={id ? "Save changes" : `Save ${def.singular}`} />
       </div>
     </form>
