@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Step({ step, n }: { step: PlaybookStep; n: number }) {
   const src = `/playbook-shots/${step.shot}.jpg`;
   return (
-    <li className={`flex flex-col ${step.wide ? "sm:col-span-2 xl:col-span-3" : ""}`}>
+    <li id={step.shot} className={`flex flex-col ${step.wide ? "sm:col-span-2 xl:col-span-3" : ""}`}>
       <div className="flex gap-3.5 pb-4">
         {step.extra ? null : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-leaf-700 font-display text-base font-semibold text-white">{n}</span>}
         <div className="pt-1">
@@ -65,7 +65,7 @@ export default async function PlaybookTopicPage({ params }: Props) {
         {t.steps.map((s, i) => <Step key={s.shot} step={s} n={i + 1} />)}
       </ol>
 
-      <section className="mt-10 rounded-2xl bg-wheat-50 p-5 sm:p-8">
+      <section id="good-to-know" className="mt-10 rounded-2xl bg-wheat-50 p-5 sm:p-8">
         <h2>Good to know</h2>
         <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-stone-700 marker:text-wheat-500">
           {t.goodToKnow.map((g) => <li key={g} className="max-w-[70ch]">{g}</li>)}

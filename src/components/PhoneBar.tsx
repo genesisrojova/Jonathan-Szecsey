@@ -4,36 +4,9 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "./Icon";
+import { Sheet } from "./Sheet";
 import { QUICK_ADD } from "./quick-add";
 import { isActive, NavLinks, type NavGroup } from "./NavLinks";
-
-/** A panel that slides up. It closes on a link tap, a tap or swipe outside it, the close button, or Escape. */
-function Sheet({ ref, title, children }: { ref: React.RefObject<HTMLDialogElement | null>; title: string; children: React.ReactNode }) {
-  const close = () => ref.current?.close();
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      className="sheet no-print rounded-t-3xl bg-surface p-0 lg:hidden"
-      onClick={(e) => {
-        if (e.target === ref.current || (e.target as HTMLElement).closest("a")) close();
-      }}
-      onTouchMove={(e) => {
-        if (e.target === ref.current) close();
-      }}
-    >
-      <div className="px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <div className="mb-3 flex items-center justify-between pl-3">
-          <h2>{title}</h2>
-          <button type="button" onClick={close} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full bg-soil-50 text-stone-700">
-            <Icon name="close" className="h-5 w-5" />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
 
 /** The phone's tab bar. Hidden on add and edit pages, where the Save button takes its place. */
 export function PhoneBar({ groups, children }: { groups: NavGroup[]; children: React.ReactNode }) {
@@ -84,7 +57,7 @@ export function PhoneBar({ groups, children }: { groups: NavGroup[]; children: R
         </div>
       </nav>
 
-      <Sheet ref={add} title="Add a record">
+      <Sheet ref={add} title="Add a record" className="rounded-t-3xl lg:hidden">
         <div className="divide-y divide-soil-100">
           {QUICK_ADD.map((q) => (
             <Link key={q.entity} href={`/new/${q.entity}?back=${encodeURIComponent(path)}`} className="flex min-h-[72px] items-center gap-4 px-3">
@@ -101,7 +74,7 @@ export function PhoneBar({ groups, children }: { groups: NavGroup[]; children: R
         </div>
       </Sheet>
 
-      <Sheet ref={more} title="All pages">
+      <Sheet ref={more} title="All pages" className="rounded-t-3xl lg:hidden">
         <NavLinks groups={groups} tiles />
         <div className="mt-5 border-t border-soil-100 px-3 pt-4">{children}</div>
       </Sheet>

@@ -14,7 +14,7 @@ export function PageHeader({ title, intro, actions, back }: { title: string; int
           {back.label}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-5 lg:pr-14 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
             <h1>
               {m ? m[1] : title}

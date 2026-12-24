@@ -2,6 +2,7 @@ import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
+import { SearchBox } from "@/components/SearchBox";
 
 export const metadata = { title: "Equipment" };
 
@@ -11,6 +12,7 @@ export default async function EquipmentPage() {
   return (
     <div>
       <PageHeader title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
+      <SearchBox scope="equipment" barClass="mb-6" />
       <Stats>
         <Stat label="Bought this year" value={money(total)} note="Not in monthly profit. The CPA decides the deduction." />
       </Stats>
