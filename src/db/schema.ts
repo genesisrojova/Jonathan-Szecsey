@@ -7,6 +7,8 @@ import {
   date,
   boolean,
   timestamp,
+  jsonb,
+  index,
   customType,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -30,6 +32,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  /** Jonathan's own login. Changes made by any other login show up in his notifications. */
+  isOwner: boolean("is_owner").default(false).notNull(),
   /** bcrypt hash of a one-time recovery code, used on "Forgot password" when email isn't set up. */
   recoveryCodeHash: text("recovery_code_hash"),
   /** Sessions signed before this time are no longer accepted (set when the password changes). */
@@ -316,6 +320,35 @@ export const cpaChecklist = pgTable("cpa_checklist", {
   sortOrder: integer("sort_order").default(0),
   ...stamps,
 });
+
+/** One value on an entry: what it was and what it became. */
+export type HistoryDetail = { label: string; from: string | null; to: string | null };
+
+/** Every change made in the app (lib/history.ts). Rows are only ever added, and the app has no way to edit or remove them. */
+export const history = pgTable(
+  "history",
+  {
+    id: serial("id").primaryKey(),
+    at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+    /** The name is kept too, so it still shows after that login is removed. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    action: text("action").$type<"added" | "changed" | "removed" | "sent">().notNull(),
+    /** The page it belongs to: a key of SECTIONS in lib/history.ts. */
+    section: text("section").notNull(),
+    /** "sale", "worker", "login" */
+    kind: text("kind").notNull(),
+    /** The entry to open, when it is one with an edit page. */
+    entity: text("entity"),
+    recordId: integer("record_id"),
+    title: text("title").notNull(),
+    details: jsonb("details").$type<HistoryDetail[]>().default([]).notNull(),
+    /** Made by someone other than Jonathan, so he is told about it until seen_at is set. */
+    notify: boolean("notify").default(false).notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+  },
+  (t) => [index("history_section_at").on(t.section, t.at)],
+);
 
 export const flags = pgTable("app_flags", {
   key: text("key").primaryKey(),

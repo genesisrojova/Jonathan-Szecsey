@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [s, rates, users] = await Promise.all([
     getSettings(),
     getMileageRates(),
-    db.select({ id: schema.users.id, name: schema.users.name, email: schema.users.email }).from(schema.users).orderBy(asc(schema.users.id)),
+    db.select({ id: schema.users.id, name: schema.users.name, email: schema.users.email, owner: schema.users.isOwner }).from(schema.users).orderBy(asc(schema.users.id)),
   ]);
   return (
     <div className="space-y-8">
@@ -142,7 +142,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           {users.map((u) => (
             <li key={u.id} className="flex items-center justify-between py-2">
               <span>{u.name} <span className="text-stone-500">{u.email}</span>{u.id === me.id ? " (you)" : ""}</span>
-              {u.id !== me.id ? (
+              {u.id !== me.id && !u.owner ? (
                 <details>
                   <summary className="cursor-pointer min-h-9 text-sm text-clay-700 underline underline-offset-2">Remove</summary>
                   <form action={removeUser} className="mt-1"><input type="hidden" name="id" value={u.id} /><button className="btn-danger btn-small">Yes, remove</button></form>

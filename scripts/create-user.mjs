@@ -11,7 +11,7 @@ if (!email || !name || !password || password.length < 10) {
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 const hash = await bcrypt.hash(password, 12);
 await pool.query(
-  `insert into users (email, name, password_hash) values (lower($1), $2, $3)
+  `insert into users (email, name, password_hash, is_owner) values (lower($1), $2, $3, not exists (select 1 from users))
    on conflict (email) do update set name = excluded.name, password_hash = excluded.password_hash, updated_at = now()`,
   [email, name, hash],
 );

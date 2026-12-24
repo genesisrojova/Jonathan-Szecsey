@@ -4,6 +4,8 @@ import { db, schema } from "@/db";
 import { ENTITIES, type EntityKey, type Field } from "./entities";
 import { saveUpload, deleteStoredFile } from "./files";
 import { termsDays } from "./constants";
+import { SECTION_OF, describe, diff, logHistory, titleOf, type Who } from "./history";
+import { money } from "./format";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -134,13 +136,15 @@ function parseOther(f: Field, raw: FormDataEntryValue | null | undefined, previo
 
 export type SaveResult = { ok: true; id: number } | { ok: false; error: string };
 
-export async function saveRecord(key: EntityKey, id: number | null, form: FormData): Promise<SaveResult> {
+export async function saveRecord(key: EntityKey, id: number | null, form: FormData, who: Who): Promise<SaveResult> {
   const def = ENTITIES[key];
   const t: AnyTable = TABLES[key];
   const values: Record<string, unknown> = {};
   const errors: string[] = [];
   const existing = id ? await getRecord(key, id) : null;
   if (id && !existing) return { ok: false, error: "That entry no longer exists." };
+  // Read before any file is replaced, so the history can still name the old one.
+  const before = existing ? await describe(db, key, existing) : [];
   for (const f of def.fields) {
     if (f.other?.column) {
       // A name typed next to "Other" has its own column. It is cleared when something else is picked.
@@ -207,40 +211,74 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     }
   }
 
-  let savedId: number;
-  if (id) {
-    await db.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, id));
-    savedId = id;
-  } else {
-    const [row] = await db.insert(t).values(values).returning({ id: t.id });
-    savedId = row.id as number;
-  }
-  if (key === "sales" && !id && !isCredit && values.customerId) {
-    // Jonathan credits a chef on their next order: open credits for this customer come off this new invoice.
-    await db
-      .update(schema.sales)
-      .set({ creditOnSaleId: savedId, updatedAt: new Date() })
-      .where(and(eq(schema.sales.customerId, values.customerId as number), lt(schema.sales.amount, 0), isNull(schema.sales.creditOnSaleId), ne(schema.sales.id, savedId)));
-  }
-  if (key === "sales") {
-    await db.delete(schema.saleItems).where(eq(schema.saleItems.saleId, savedId));
-    if (lines.length) {
-      await db.insert(schema.saleItems).values(
-        lines.map((l, i) => ({ saleId: savedId, priceId: l.priceId, item: l.item, unit: l.unit, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), sortOrder: i })),
-      );
+  // The entry and its line in the history are saved together, or not at all.
+  const savedId = await db.transaction(async (tx) => {
+    let saved: number;
+    if (id) {
+      await tx.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, id));
+      saved = id;
+    } else {
+      const [row] = await tx.insert(t).values(values).returning({ id: t.id });
+      saved = row.id as number;
     }
-  }
+    let creditsUsed: { amount: number }[] = [];
+    if (key === "sales" && !id && !isCredit && values.customerId) {
+      // Jonathan credits a chef on their next order: open credits for this customer come off this new invoice.
+      creditsUsed = await tx
+        .update(schema.sales)
+        .set({ creditOnSaleId: saved, updatedAt: new Date() })
+        .where(and(eq(schema.sales.customerId, values.customerId as number), lt(schema.sales.amount, 0), isNull(schema.sales.creditOnSaleId), ne(schema.sales.id, saved)))
+        .returning({ amount: schema.sales.amount });
+    }
+    if (key === "sales") {
+      await tx.delete(schema.saleItems).where(eq(schema.saleItems.saleId, saved));
+      if (lines.length) {
+        await tx.insert(schema.saleItems).values(
+          lines.map((l, i) => ({ saleId: saved, priceId: l.priceId, item: l.item, unit: l.unit, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), sortOrder: i })),
+        );
+      }
+    }
+    const [row] = await tx.select().from(t).where(eq(t.id, saved));
+    const details = diff(before, await describe(tx, key, row));
+    if (creditsUsed.length) details.push({ label: "Earlier credits taken off this invoice", from: null, to: money(creditsUsed.reduce((a, c) => a + c.amount, 0)) });
+    // Saving a form without changing anything is not a change.
+    if (!id || details.length) {
+      await logHistory(tx, who, { action: id ? "changed" : "added", section: SECTION_OF[key], kind: def.singular, entity: key, recordId: saved, title: await titleOf(tx, key, row), details });
+    }
+    return saved;
+  });
   return { ok: true, id: savedId };
 }
 
-export async function deleteRecord(key: EntityKey, id: number) {
+/** Changes a few values on an entry from a one-tap button, like Mark paid. */
+export async function patchRecord(key: EntityKey, id: number, values: Record<string, unknown>, who: Who) {
+  const t: AnyTable = TABLES[key];
+  await db.transaction(async (tx) => {
+    const [old] = await tx.select().from(t).where(eq(t.id, id)).for("update");
+    if (!old) return;
+    const before = await describe(tx, key, old);
+    const [row] = await tx.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, id)).returning();
+    const details = diff(before, await describe(tx, key, row));
+    if (details.length) await logHistory(tx, who, { action: "changed", section: SECTION_OF[key], kind: ENTITIES[key].singular, entity: key, recordId: id, title: await titleOf(tx, key, row), details });
+  });
+}
+
+export async function deleteRecord(key: EntityKey, id: number, who: Who) {
   const def = ENTITIES[key];
   const t: AnyTable = TABLES[key];
-  const existing = await getRecord(key, id);
+  const existing = await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(t).where(eq(t.id, id)).for("update");
+    if (!row) return null;
+    // Everything the entry held stays readable in the history.
+    const details = diff(await describe(tx, key, row), []);
+    const title = await titleOf(tx, key, row);
+    await tx.delete(t).where(eq(t.id, id));
+    // Credits that were taken off a deleted invoice go back to waiting for the next order.
+    if (key === "sales") await tx.update(schema.sales).set({ creditOnSaleId: null }).where(eq(schema.sales.creditOnSaleId, id));
+    await logHistory(tx, who, { action: "removed", section: SECTION_OF[key], kind: def.singular, title, details });
+    return row as Record<string, unknown>;
+  });
   if (!existing) return;
-  await db.delete(t).where(eq(t.id, id));
-  // Credits that were taken off a deleted invoice go back to waiting for the next order.
-  if (key === "sales") await db.update(schema.sales).set({ creditOnSaleId: null }).where(eq(schema.sales.creditOnSaleId, id));
   for (const f of def.fields.filter((x) => x.type === "file")) {
     await deleteStoredFile(existing[f.name] as number | null);
   }

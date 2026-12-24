@@ -50,6 +50,13 @@
       "when": 1797953247600,
       "tag": "0006_two_step_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798100150177,
+      "tag": "0007_change_history",
+      "breakpoints": true
     }
   ]
 }
