@@ -10,6 +10,7 @@ import {
   jsonb,
   index,
   customType,
+  doublePrecision,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
@@ -348,6 +349,26 @@ export const history = pgTable(
     seenAt: timestamp("seen_at", { withTimezone: true }),
   },
   (t) => [index("history_section_at").on(t.section, t.at)],
+);
+
+/** Notes pinned to the playbook web page (/guide): what someone wants added or changed. */
+export const guideComments = pgTable(
+  "guide_comments",
+  {
+    id: serial("id").primaryKey(),
+    /** The part of the page it is pinned to, see describeSpot in lib/guide.ts. Empty = the whole page. */
+    spot: text("spot"),
+    /** How far across and down that part, 0 to 1. */
+    x: doublePrecision("x"),
+    y: doublePrecision("y"),
+    body: text("body").notNull(),
+    /** The name is kept too, so it still shows after that login is removed. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    ...stamps,
+  },
+  (t) => [index("guide_comments_created_at").on(t.createdAt)],
 );
 
 export const flags = pgTable("app_flags", {

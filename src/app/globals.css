@@ -211,3 +211,11 @@ main [id] { scroll-margin-top: 5rem; }
   body { background: white; }
   .card { border: none; padding: 0; }
 }
+
+/* The playbook web page's comment box: from the bottom on phones, in the corner on bigger screens. */
+@media (min-width: 40rem) {
+  .guide-comment { margin: auto 2rem 2rem auto; width: 26rem; }
+}
+/* While picking a spot to comment on. */
+.guide-picking [data-spot], .guide-picking [data-spot] * { cursor: crosshair; }
+.guide-picking [data-spot^="shot:"]:hover { outline: 3px solid var(--color-wheat-500); outline-offset: 3px; }
