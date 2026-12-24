@@ -28,7 +28,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader history title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
+      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
       <SearchBox scope="sales" barClass="mb-6" />
       <Stats>
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />

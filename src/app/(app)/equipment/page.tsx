@@ -12,7 +12,7 @@ export default async function EquipmentPage() {
   const total = d.equipment.reduce((a, e) => a + e.cost, 0);
   return (
     <div>
-      <PageHeader history title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
+      <PageHeader title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
       <SearchBox scope="equipment" barClass="mb-6" />
       <Stats>
         <Stat label="Bought this year" value={money(total)} note="Not in monthly profit. The CPA decides the deduction." />

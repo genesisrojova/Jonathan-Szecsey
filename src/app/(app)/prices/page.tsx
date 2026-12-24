@@ -12,7 +12,7 @@ export default async function PricesPage() {
   const rows = await db.select().from(schema.prices).orderBy(asc(schema.prices.item));
   return (
     <div>
-      <PageHeader history title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
+      <PageHeader title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
       <SearchBox scope="prices" barClass="mb-6" />
       {rows.length === 0 ? (
         <Empty>No items yet.</Empty>

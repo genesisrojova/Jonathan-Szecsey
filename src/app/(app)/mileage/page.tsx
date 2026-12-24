@@ -20,7 +20,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const latest = d.rates.filter((r) => r.startsOn <= todayISO()).at(-1);
   return (
     <div>
-      <PageHeader history title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
+      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
       <SearchBox scope="mileage" barClass="mb-6" />
       <Stats>
         <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
