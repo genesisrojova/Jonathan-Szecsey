@@ -7,6 +7,7 @@ import { getYear, loadYear, salesTaxSummary } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import Link from "next/link";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Sales tax" };
 
@@ -36,6 +37,7 @@ export default async function SalesTaxPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        history
         title={`Sales tax ${year}`}
         intro="Only needed if the CPA says to register for Georgia sales tax. Sales to restaurants with an ST-5 on file are resale, not taxable. Returns are usually due the 20th of the month after the period (CPA to confirm)."
       />
@@ -97,6 +99,7 @@ export default async function SalesTaxPage() {
           </table>
         </div>
       </section>
+      <HistoryBox section="salesTax" />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { checks, getYear, loadYear, monthlySummary, salesPaid } from "@/lib/repo
 import { money, pct } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { AttentionList } from "@/components/AttentionList";
+import { Icon } from "@/components/Icon";
 import { DashboardHeader } from "@/components/DashboardTabs";
 import { SearchBox } from "@/components/SearchBox";
 import { Money } from "@/components/ui";
@@ -40,7 +41,12 @@ export default async function Dashboard() {
   return (
     <div>
       <DashboardHeader year={year} />
-      <SearchBox scope="all" barClass="-mx-4 bg-leaf-700 px-4 pt-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-5 lg:bg-transparent lg:p-0" />
+      <SearchBox scope="all" barClass="-mx-4 bg-leaf-700 px-4 pt-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-5 lg:bg-transparent lg:p-0" beside={
+        <Link href="/history" className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/35 px-3.5 text-sm font-medium text-white hover:bg-white/10 lg:min-h-10 lg:border-soil-300 lg:bg-surface lg:text-leaf-900 lg:hover:border-stone-400 lg:hover:bg-soil-50">
+          <Icon name="history" className="h-5 w-5" />
+          History
+        </Link>
+      } />
 
       <section className="-mx-4 grid gap-3 bg-leaf-700 px-4 pt-4 pb-3 text-white sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-5 lg:gap-6 xl:grid-cols-[1fr_1.35fr] xl:gap-12 lg:rounded-2xl lg:p-6">
         <div className="flex flex-col justify-between gap-4">

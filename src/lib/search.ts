@@ -3,7 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { NAV } from "@/components/nav-items";
 import { CHECKLIST_STATUS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, MONTHS, withName } from "./constants";
-import { fmtDate, money, todayISO } from "./format";
+import { fmtDate, historyTime, money, todayISO } from "./format";
 import { PLAYBOOK } from "./playbook";
 import { cpaPacket, getMileageRates, getSettings, getYear, loadYear, saleStatus, salesTaxDue } from "./reports";
 import { FOLD_FROM, FOLD_TO, escapeRegex, matches, parseQuery, type Term } from "./search-text";
@@ -171,6 +171,19 @@ const sources = (today: string): Record<string, Source> => ({
   },
 });
 
+/** What changed and who did it. On Home only, after everything else: it is how a removed entry is found again. */
+const HISTORY: Source = {
+  key: "history", title: "History", icon: "history", words: ["history", "change", "changed", "changes"],
+  from: sql`history t`,
+  text: sql`t.user_name, t.action, t.kind, t.title, ${day(sql`(t.at at time zone 'America/New_York')`)}, (select string_agg(concat_ws(' ', x->>'label', x->>'from', x->>'to'), ' ') from jsonb_array_elements(t.details) x)`,
+  columns: sql`t.id, t.at, t.user_name, t.action, t.kind, t.title`,
+  order: sql`t.at desc, t.id desc`,
+  item: (r) => ({
+    href: `/history?entry=${r.id}`, title: s(r.title),
+    lines: [`${s(r.action).replace(/^./, (c) => c.toUpperCase())} ${s(r.kind)} by ${s(r.user_name)}, ${historyTime(new Date(r.at as string))}`],
+  }),
+};
+
 function condition(text: SQL, terms: Term[]) {
   return sql.join(
     terms.map((t) => (t.at ? sql`${text} ~ ${`\\m${escapeRegex(t.text)}${t.at === "whole" ? "\\M" : ""}`}` : sql`strpos(${text}, ${t.text}) > 0`)),
@@ -230,6 +243,7 @@ function searchPages(terms: Term[]) {
     ...NAV.flatMap((g) => g.items).map((i) => ({ href: i.href, title: i.label, text: `${i.label} ${PAGE_WORDS[i.href] ?? ""}` })),
     { href: "/dashboard/months", title: "Month by month", text: "Month by month monthly profit compare" },
     { href: "/dashboard/to-do", title: "To-do & email", text: "To-do todo needs attention email monthly summary" },
+    { href: "/history", title: "History", text: "History changes changed removed deleted who when activity log" },
   ];
   return pick("pages", "Pages", "dashboard", terms, pages);
 }
@@ -384,6 +398,7 @@ export async function search(q: string, scope: Scope): Promise<SearchGroup[]> {
     has("cpa") ? searchCpa(terms, viewed, scope) : null,
     has("settings") ? searchSettings(terms) : null,
     has("playbook") ? searchPlaybook(terms) : null,
+    scope === "all" ? searchSource(HISTORY, terms) : null,
   ]);
   return found.flat().filter((g) => g != null);
 }

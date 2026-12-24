@@ -3,6 +3,7 @@ import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Equipment" };
 
@@ -11,7 +12,7 @@ export default async function EquipmentPage() {
   const total = d.equipment.reduce((a, e) => a + e.cost, 0);
   return (
     <div>
-      <PageHeader title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
+      <PageHeader history title={`Equipment ${d.year}`} intro={ENTITIES.equipment.intro} actions={<AddButton href="/new/equipment" label="Add equipment" />} />
       <SearchBox scope="equipment" barClass="mb-6" />
       <Stats>
         <Stat label="Bought this year" value={money(total)} note="Not in monthly profit. The CPA decides the deduction." />
@@ -48,6 +49,7 @@ export default async function EquipmentPage() {
           }))}
         />
       )}
+      <HistoryBox section="equipment" />
     </div>
   );
 }

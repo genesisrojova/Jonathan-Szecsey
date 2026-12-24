@@ -6,6 +6,7 @@ import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import { PERSONAL_PAID_WITH, withName } from "@/lib/constants";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Expenses" };
 
@@ -22,7 +23,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
+      <PageHeader history title={`Expenses ${d.year}`} intro={ENTITIES.expenses.intro} actions={<><ExcelButton kind="expenses" year={d.year} month={month} show={missingOnly ? "missing" : undefined} /><AddButton href="/new/expenses" label="Add expense" /></>} />
       <SearchBox scope="expenses" barClass="mb-6" />
       <Stats>
         <Stat label="Expenses shown" value={money(total)} note={`${rows.length} entries`} />
@@ -73,6 +74,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           }))}
         />
       )}
+      <HistoryBox section="expenses" />
     </div>
   );
 }

@@ -106,7 +106,7 @@ export async function currentUser() {
     const { payload } = await jwtVerify(token, secretKey());
     const uid = Number(payload.uid);
     const [user] = await db
-      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, validAfter: schema.users.sessionsValidAfter, welcomedAt: schema.users.welcomedAt, totp: schema.users.totpSecret })
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, owner: schema.users.isOwner, validAfter: schema.users.sessionsValidAfter, welcomedAt: schema.users.welcomedAt, totp: schema.users.totpSecret })
       .from(schema.users)
       .where(eq(schema.users.id, uid));
     if (!user) return null;
@@ -121,6 +121,8 @@ export async function currentUser() {
       id: user.id,
       email: user.email,
       name: user.name,
+      /** Jonathan himself, not the CPA or anyone else he let in. */
+      owner: user.owner,
       welcomed: !!user.welcomedAt,
       // Set the first time someone picks a password themselves, so empty means it was given to them.
       choseOwnPassword: !!user.validAfter,

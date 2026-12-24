@@ -12,8 +12,9 @@ import { checkCode, confirmSetup, forgetDevices, newBackupCodes, newSetup, remem
 import { appUrl, emailConfigured, sendEmail } from "@/lib/mailer";
 import { lastMonth, sendMonthlySummary } from "@/lib/monthly";
 import { ENTITIES, isEntityKey } from "@/lib/entities";
-import { saveRecord, deleteRecord, getRecord, type CustomerRecord } from "@/lib/records";
-import { todayISO } from "@/lib/format";
+import { saveRecord, patchRecord, deleteRecord, getRecord, type CustomerRecord } from "@/lib/records";
+import { describeSettings, diff, isSection, logHistory, markSeen, periodName, type Who } from "@/lib/history";
+import { fmtDate, money, todayISO } from "@/lib/format";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { getYear } from "@/lib/reports";
 import { CHECKLIST_STATUS, DEADLINE_STATUS, SALES_TAX_FREQUENCY } from "@/lib/constants";
@@ -41,6 +42,10 @@ export async function logout() {
   redirect("/login");
 }
 
+/** History for logins and sign-in safety. Says what happened, never a password or a code. */
+const logLogin = (who: Who, action: "added" | "changed" | "removed", title: string, tx: Parameters<typeof logHistory>[0] = db) =>
+  logHistory(tx, who, { action, section: "settings", kind: "login", title });
+
 const INVITE_DAYS = 7;
 
 /**
@@ -63,8 +68,9 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const passwordHash = await bcrypt.hash(password, 12);
   const result = await db.transaction(async (tx) => {
     // Never touches a login that already exists, whatever code was typed.
-    const [user] = await tx.insert(users).values({ email, name, passwordHash }).onConflictDoNothing({ target: users.email }).returning({ id: users.id });
+    const [user] = await tx.insert(users).values({ email, name, passwordHash, isOwner: first }).onConflictDoNothing({ target: users.email }).returning({ id: users.id });
     if (!user) return { error: "That email already has a login. Sign in instead, or use Forgot your password." };
+    await logLogin({ id: user.id, name, owner: first }, "added", `${name} (${email}) made a login${first ? "" : " with an invite code"}`, tx);
     if (!first) {
       const spent = await tx.update(invites).set({ usedAt: new Date(), updatedAt: new Date() }).where(openInvite).returning({ id: invites.id });
       if (!spent.length) tx.rollback();
@@ -83,6 +89,7 @@ export async function createInvite(_: FormState): Promise<FormState> {
   const me = await requireUser();
   const code = newRecoveryCode();
   await db.insert(schema.invites).values({ codeHash: sha256(normalizeCode(code)), createdBy: me.id, expiresAt: new Date(Date.now() + INVITE_DAYS * 86400000) });
+  await logLogin(me, "added", "Invite code for a new login");
   return { ok: code };
 }
 
@@ -103,10 +110,14 @@ export async function addUser(_: FormState, form: FormData): Promise<FormState> 
   // Your own password needs the current one first (changePassword), so an unlocked phone isn't enough to turn off two-step sign-in.
   if (email === me.email) return { error: "That is your own login. Use Change my password below." };
   const hash = await bcrypt.hash(password, 12);
-  await db
-    .insert(schema.users)
-    .values({ email, name, passwordHash: hash })
-    .onConflictDoUpdate({ target: schema.users.email, set: { name, passwordHash: hash, updatedAt: new Date() } });
+  await db.transaction(async (tx) => {
+    const [existing] = await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email));
+    await tx
+      .insert(schema.users)
+      .values({ email, name, passwordHash: hash })
+      .onConflictDoUpdate({ target: schema.users.email, set: { name, passwordHash: hash, updatedAt: new Date() } });
+    await logLogin(me, existing ? "changed" : "added", existing ? `New password set for ${name} (${email})` : `${name} (${email})`, tx);
+  });
   revalidatePath("/settings");
   return { ok: `${name} can now sign in with ${email}.` };
 }
@@ -119,6 +130,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   if (!user || !(await bcrypt.compare(current, user.passwordHash))) return { error: "Your current password is wrong." };
   if (next.length < 10) return { error: "Use a new password of at least 10 characters." };
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  await logLogin(me, "changed", `${me.name} changed their password`);
   await restartSessions(me.id);
   return { ok: "Password changed. Any other phone or computer signed in as you has been signed out." };
 }
@@ -168,6 +180,8 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   if (!row || row.usedAt || row.expiresAt < new Date()) return { error: "This link has expired or was already used. Ask for a new one." };
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), updatedAt: new Date() }).where(eq(schema.users.id, row.userId));
   await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(eq(schema.passwordResets.userId, row.userId));
+  const [user] = await db.select({ id: schema.users.id, name: schema.users.name, owner: schema.users.isOwner }).from(schema.users).where(eq(schema.users.id, row.userId));
+  await logLogin(user, "changed", `${user.name} reset their password with an email link`);
   await endSessions(row.userId);
   // A new password alone doesn't get a new device in: it still needs the code.
   redirect(await signIn(row.userId));
@@ -210,6 +224,7 @@ export async function confirmTwoStep(_: TwoStepState, form: FormData): Promise<T
   await rememberDevice(me.id);
   await restartSessions(me.id);
   const codes = await newBackupCodes(me.id);
+  await logLogin(me, "changed", me.twoStep ? `${me.name} moved two-step sign-in to a new phone` : `${me.name} turned on two-step sign-in`);
   revalidatePath("/", "layout");
   return { codes };
 }
@@ -218,6 +233,7 @@ export async function turnOffTwoStep(_: TwoStepState, form: FormData): Promise<T
   const me = await requireUser();
   if (!(await passwordIsRight(me.id, str(form, "password")))) return { error: "That password is wrong." };
   await removeTwoStep(me.id);
+  await logLogin(me, "changed", `${me.name} turned off two-step sign-in`);
   await restartSessions(me.id);
   revalidatePath("/", "layout");
   return { off: true };
@@ -228,6 +244,7 @@ export async function replaceBackupCodes(_: TwoStepState, form: FormData): Promi
   if (!me.twoStep) return { error: "Turn on two-step sign-in first." };
   if (!(await passwordIsRight(me.id, str(form, "password")))) return { error: "That password is wrong." };
   const codes = await newBackupCodes(me.id);
+  await logLogin(me, "changed", `${me.name} made new backup codes`);
   revalidatePath("/settings");
   return { codes };
 }
@@ -236,6 +253,7 @@ export async function replaceBackupCodes(_: TwoStepState, form: FormData): Promi
 export async function forgetDevice(form: FormData) {
   const me = await requireUser();
   await forgetDevices(me.id, Number(form.get("id")));
+  await logLogin(me, "removed", `${me.name} signed out a remembered phone or computer`);
   revalidatePath("/settings");
 }
 
@@ -252,6 +270,7 @@ export async function createRecoveryCode(_: FormState): Promise<FormState> {
   const me = await requireUser();
   const code = newRecoveryCode();
   await db.update(schema.users).set({ recoveryCodeHash: await bcrypt.hash(normalizeCode(code), 12), updatedAt: new Date() }).where(eq(schema.users.id, me.id));
+  await logLogin(me, "changed", `${me.name} made a new recovery code`);
   revalidatePath("/settings");
   return { ok: code };
 }
@@ -266,6 +285,7 @@ export async function recoverWithCode(_: FormState, form: FormData): Promise<For
   if (!user || !ok) return { error: "That email and recovery code don't match." };
   // The code works once. Make a new one in Settings afterwards.
   await db.update(schema.users).set({ passwordHash: await bcrypt.hash(next, 12), recoveryCodeHash: null, updatedAt: new Date() }).where(eq(schema.users.id, user.id));
+  await logLogin({ id: user.id, name: user.name, owner: user.isOwner }, "changed", `${user.name} reset their password with a recovery code`);
   await endSessions(user.id);
   redirect(await signIn(user.id, "/settings?recovered=1"));
 }
@@ -274,19 +294,23 @@ export async function removeUser(form: FormData) {
   const me = await requireUser();
   const id = Number(form.get("id"));
   if (id === me.id) return;
-  await db.delete(schema.users).where(eq(schema.users.id, id));
+  await db.transaction(async (tx) => {
+    // Jonathan's login can't be removed by anyone else: his notifications go to it.
+    const [gone] = await tx.delete(schema.users).where(and(eq(schema.users.id, id), eq(schema.users.isOwner, false))).returning({ name: schema.users.name, email: schema.users.email });
+    if (gone) await logLogin(me, "removed", `${gone.name} (${gone.email})`, tx);
+  });
   revalidatePath("/settings");
 }
 
 // ---------- records ----------
 
 export async function saveEntity(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  const me = await requireUser();
   const key = str(form, "__entity");
   if (!isEntityKey(key)) return { error: "Unknown record type." };
   const idRaw = str(form, "__id");
   const id = idRaw ? Number(idRaw) : null;
-  const result = await saveRecord(key, id, form);
+  const result = await saveRecord(key, id, form, me);
   if (!result.ok) return { error: result.error };
   const def = ENTITIES[key];
   if (def.yearField) await showYearOf(str(form, def.yearField));
@@ -297,71 +321,79 @@ export async function saveEntity(_: FormState, form: FormData): Promise<FormStat
 
 /** The customer part of the sale form: adds a new customer, or saves changes to the one picked, and hands back the saved details. */
 export async function saveCustomerFromSale(id: number | null, form: FormData): Promise<{ error: string } | CustomerRecord> {
-  await requireUser();
+  const me = await requireUser();
   const name = str(form, "name");
   if (name && !id) {
     const [same] = await db.select({ name: schema.customers.name }).from(schema.customers).where(sql`lower(trim(${schema.customers.name})) = ${name.toLowerCase()}`);
     if (same) return { error: `${same.name} is already on your customer list. Pick them from the list instead.` };
   }
-  const result = await saveRecord("customers", id, form);
+  const result = await saveRecord("customers", id, form, me);
   if (!result.ok) return { error: result.error };
   revalidatePath("/customers");
   return (await getRecord("customers", result.id)) as CustomerRecord;
 }
 
 export async function deleteEntity(form: FormData) {
-  await requireUser();
+  const me = await requireUser();
   const key = str(form, "__entity");
   if (!isEntityKey(key)) return;
-  await deleteRecord(key, Number(form.get("__id")));
+  await deleteRecord(key, Number(form.get("__id")), me);
   revalidatePath("/", "layout");
   redirect(ENTITIES[key].listPath);
 }
 
 export async function markPaid(form: FormData) {
-  await requireUser();
-  const id = Number(form.get("id"));
-  await db.update(schema.sales).set({ datePaid: todayISO(), updatedAt: new Date() }).where(eq(schema.sales.id, id));
+  const me = await requireUser();
+  await patchRecord("sales", Number(form.get("id")), { datePaid: todayISO() }, me);
   revalidatePath("/", "layout");
 }
 
 export async function setDeadlineStatus(form: FormData) {
-  await requireUser();
-  const id = Number(form.get("id"));
+  const me = await requireUser();
   const status = str(form, "status");
   if (!DEADLINE_STATUS.includes(status)) return;
-  await db
-    .update(schema.deadlines)
-    .set({ status, doneOn: status === "Done" ? todayISO() : null, updatedAt: new Date() })
-    .where(eq(schema.deadlines.id, id));
+  await patchRecord("deadlines", Number(form.get("id")), { status, doneOn: status === "Done" ? todayISO() : null }, me);
   revalidatePath("/", "layout");
 }
 
 export async function setChecklistStatus(form: FormData) {
-  await requireUser();
+  const me = await requireUser();
   const id = Number(form.get("id"));
   const status = str(form, "status");
   if (!CHECKLIST_STATUS.includes(status)) return;
-  await db.update(schema.cpaChecklist).set({ status, updatedAt: new Date() }).where(eq(schema.cpaChecklist.id, id));
+  await db.transaction(async (tx) => {
+    const [old] = await tx.select().from(schema.cpaChecklist).where(eq(schema.cpaChecklist.id, id)).for("update");
+    if (!old || old.status === status) return;
+    await tx.update(schema.cpaChecklist).set({ status, updatedAt: new Date() }).where(eq(schema.cpaChecklist.id, id));
+    await logHistory(tx, me, { action: "changed", section: "cpa", kind: "checklist item", title: `${old.item} (${old.year})`, details: [{ label: "Status", from: old.status, to: status }] });
+  });
   revalidatePath("/cpa");
 }
 
 export async function saveSalesTaxFiling(form: FormData) {
-  await requireUser();
+  const me = await requireUser();
   const year = Number(form.get("year"));
   const period = str(form, "period");
   if (!Number.isInteger(year) || !/^(0[1-9]|1[0-2]|Q[1-4]|Y)$/.test(period)) return;
   const filedOn = str(form, "filedOn") || null;
   const paidRaw = str(form, "paid").replace(/[$,]/g, "");
-  const paid = paidRaw ? Number(paidRaw) : null;
+  const paidNumber = paidRaw ? Number(paidRaw) : null;
+  const paid = Number.isFinite(paidNumber) ? paidNumber : null;
   const confirmation = str(form, "confirmation") || null;
-  await db
-    .insert(schema.salesTaxFilings)
-    .values({ year, period, filedOn, paid: Number.isFinite(paid) ? paid : null, confirmation })
-    .onConflictDoUpdate({
-      target: [schema.salesTaxFilings.year, schema.salesTaxFilings.period],
-      set: { filedOn, paid: Number.isFinite(paid) ? paid : null, confirmation, updatedAt: new Date() },
-    });
+  const describeFiling = (f?: { filedOn: string | null; paid: number | null; confirmation: string | null }) => [
+    { label: "Filed on", text: fmtDate(f?.filedOn) || null, raw: f?.filedOn ?? "" },
+    { label: "Paid", text: money(f?.paid) || null, raw: f?.paid == null ? "" : f.paid.toFixed(2) },
+    { label: "Confirmation number", text: f?.confirmation ?? null, raw: f?.confirmation ?? "" },
+  ];
+  await db.transaction(async (tx) => {
+    const { salesTaxFilings: t } = schema;
+    const [old] = await tx.select().from(t).where(and(eq(t.year, year), eq(t.period, period)));
+    const values = { filedOn, paid, confirmation };
+    const details = diff(describeFiling(old), describeFiling(values));
+    if (!details.length) return;
+    await tx.insert(t).values({ year, period, ...values }).onConflictDoUpdate({ target: [t.year, t.period], set: { ...values, updatedAt: new Date() } });
+    await logHistory(tx, me, { action: old ? "changed" : "added", section: "salesTax", kind: "sales tax return", title: periodName(year, period), details });
+  });
   revalidatePath("/sales-tax");
 }
 
@@ -374,7 +406,7 @@ const SETTINGS_TEXT = [
 
 /** Saves the settings that were on the form and leaves the rest alone, so any page can show just the ones it needs. */
 export async function saveSettings(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  const me = await requireUser();
   const values: Record<string, unknown> = {};
   for (const k of SETTINGS_TEXT) if (form.has(k)) values[k] = str(form, k) || null;
   for (const k of ["checkingLast4", "cardLast4"] as const) {
@@ -405,7 +437,15 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
     if (!Number.isFinite(n) || n < min || n > max) return { error: `${label} doesn't look right.` };
     values[k] = n;
   }
-  await db.update(schema.businessInfo).set({ ...values, updatedAt: new Date() }).where(eq(schema.businessInfo.id, 1));
+  await db.transaction(async (tx) => {
+    const { businessInfo: t } = schema;
+    const [old] = await tx.select().from(t).where(eq(t.id, 1)).for("update");
+    const [now] = await tx.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, 1)).returning();
+    if (!old) return;
+    const details = diff(describeSettings(old), describeSettings(now));
+    const from = str(form, "__section");
+    if (details.length) await logHistory(tx, me, { action: "changed", section: isSection(from) ? from : "settings", kind: "setting", title: details.length === 1 ? details[0].label : "Business info and settings", details });
+  });
   revalidatePath("/", "layout");
   const next = str(form, "__next");
   if (next.startsWith("/welcome?")) redirect(next);
@@ -413,19 +453,25 @@ export async function saveSettings(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function addMileageRate(_: FormState, form: FormData): Promise<FormState> {
-  await requireUser();
+  const me = await requireUser();
   const startsOn = str(form, "startsOn");
   const rate = Number(str(form, "rate").replace(/[$,]/g, ""));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn)) return { error: "Pick the date the rate starts." };
   if (!Number.isFinite(rate) || rate <= 0 || rate > 5) return { error: "Enter the rate in dollars per mile, like 0.725." };
-  await db.insert(schema.mileageRates).values({ startsOn, ratePerMile: rate, source: str(form, "source") || null });
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.mileageRates).values({ startsOn, ratePerMile: rate, source: str(form, "source") || null });
+    await logHistory(tx, me, { action: "added", section: "mileage", kind: "IRS mileage rate", title: `$${rate} a mile from ${fmtDate(startsOn)}` });
+  });
   revalidatePath("/", "layout");
   return { ok: "Rate added." };
 }
 
 export async function deleteMileageRate(form: FormData) {
-  await requireUser();
-  await db.delete(schema.mileageRates).where(eq(schema.mileageRates.id, Number(form.get("id"))));
+  const me = await requireUser();
+  await db.transaction(async (tx) => {
+    const [gone] = await tx.delete(schema.mileageRates).where(eq(schema.mileageRates.id, Number(form.get("id")))).returning();
+    if (gone) await logHistory(tx, me, { action: "removed", section: "mileage", kind: "IRS mileage rate", title: `$${gone.ratePerMile} a mile from ${fmtDate(gone.startsOn)}` });
+  });
   revalidatePath("/", "layout");
 }
 
@@ -452,21 +498,34 @@ export async function setViewYear(form: FormData) {
 }
 
 export async function startChecklistForYear(form: FormData) {
-  await requireUser();
+  const me = await requireUser();
   const year = Number(form.get("year"));
   const existing = await db.select().from(schema.cpaChecklist).where(eq(schema.cpaChecklist.year, year));
   if (existing.length) return;
   const template = await db.select().from(schema.cpaChecklist).where(and(eq(schema.cpaChecklist.year, 2027)));
   const items = template.length ? template.map((t) => t.item) : ["Bank statements, Jan-Dec", "Business card statements, Jan-Dec"];
   await db.insert(schema.cpaChecklist).values(items.map((item, i) => ({ year, item, sortOrder: i })));
+  await logHistory(db, me, { action: "added", section: "cpa", kind: "checklist", title: `CPA checklist for ${year}` });
   revalidatePath("/cpa");
 }
 
 export async function sendLastMonthNow(_: FormState): Promise<FormState> {
-  await requireUser();
+  const me = await requireUser();
   const { year, month } = lastMonth();
-  const r = await sendMonthlySummary(year, month);
+  const r = await sendMonthlySummary(year, month, me);
   if (!r.ok) return { error: r.error };
   revalidatePath("/settings");
   return { ok: `Sent to ${r.to.join(", ")}.` };
+}
+
+// ---------- notifications about other people's changes ----------
+
+/** Jonathan has read these changes. They leave his notifications and stay in the history. */
+export async function markChangesSeen(form: FormData) {
+  const me = await requireUser();
+  if (!me.owner) return;
+  const upTo = Number(form.get("upTo"));
+  if (!Number.isInteger(upTo) || upTo < 1) return;
+  await markSeen(upTo);
+  revalidatePath("/", "layout");
 }

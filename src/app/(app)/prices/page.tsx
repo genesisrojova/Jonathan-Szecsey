@@ -4,6 +4,7 @@ import { AddButton, EditLink, Empty, PageHeader, ResponsiveTable } from "@/compo
 import { ENTITIES } from "@/lib/entities";
 import { money } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Price list" };
 
@@ -11,7 +12,7 @@ export default async function PricesPage() {
   const rows = await db.select().from(schema.prices).orderBy(asc(schema.prices.item));
   return (
     <div>
-      <PageHeader title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
+      <PageHeader history title="Price list" intro={ENTITIES.prices.intro} actions={<AddButton href="/new/prices" label="Add item" />} />
       <SearchBox scope="prices" barClass="mb-6" />
       {rows.length === 0 ? (
         <Empty>No items yet.</Empty>
@@ -31,6 +32,7 @@ export default async function PricesPage() {
           }))}
         />
       )}
+      <HistoryBox section="prices" />
     </div>
   );
 }

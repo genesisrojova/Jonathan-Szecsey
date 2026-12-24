@@ -9,6 +9,7 @@ import { emailConfigured, sendEmail, type MailAttachment } from "./mailer";
 import { BUSINESS_NAME, MONTHS } from "./constants";
 import { findEmail } from "./email";
 import { todayISO } from "./format";
+import { logHistory, type Who } from "./history";
 
 const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -28,8 +29,8 @@ export function summaryRecipients(s: { bookkeeperEmail: string | null; email: st
   return [...new Set([findEmail(s.bookkeeperEmail), findEmail(s.email)].filter(Boolean) as string[])];
 }
 
-/** Emails one month's summary (Excel) and receipts (zip). month is 1-12. */
-export async function sendMonthlySummary(year: number, month: number) {
+/** Emails one month's summary (Excel) and receipts (zip). month is 1-12. `who` is null when it goes out on its own. */
+export async function sendMonthlySummary(year: number, month: number, who: Who) {
   if (!emailConfigured()) return { ok: false as const, error: "Email sending is not set up." };
   const settings = await getSettings();
   const to = summaryRecipients(settings);
@@ -63,5 +64,6 @@ export async function sendMonthlySummary(year: number, month: number) {
   const sent = await sendEmail({ to, subject: `${biz} books: ${FULL[i]} ${year}`, text, replyTo: findEmail(settings.email), attachments });
   if (!sent.ok) return sent;
   await db.update(schema.businessInfo).set({ monthlyEmailLastSent: monthKey(year, month), updatedAt: new Date() }).where(eq(schema.businessInfo.id, 1));
+  await logHistory(db, who, { action: "sent", section: "settings", kind: "monthly summary", title: `${FULL[i]} ${year}`, details: [{ label: "Sent to", from: null, to: to.join(", ") }] });
   return { ok: true as const, to };
 }

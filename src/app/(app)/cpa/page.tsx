@@ -10,6 +10,7 @@ import { money } from "@/lib/format";
 import Link from "next/link";
 import { EmailFiles } from "@/components/EmailFiles";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "CPA packet" };
 
@@ -32,6 +33,7 @@ export default async function CpaPage() {
   return (
     <div className="space-y-8">
       <PageHeader
+        history
         title={`CPA packet ${year}`}
         intro="The year-end summary for the CPA, lined up with IRS Schedule F. Download it and send it with the receipts by January 31."
         actions={
@@ -75,7 +77,7 @@ export default async function CpaPage() {
         {problems.length > 0 ? <p className="mt-2 text-[13px] text-wheat-700">Fix the items below before sending.</p> : null}
       </section>
 
-      <SettingsPanel title="Your CPA">
+      <SettingsPanel title="Your CPA" section="cpa">
         <SettingField name="cpaName" label="CPA name" value={d.settings.cpaName} />
         <SettingField name="cpaFirm" label="CPA firm" value={d.settings.cpaFirm} />
         <SettingField name="cpaPhone" label="CPA phone" value={d.settings.cpaPhone} />
@@ -143,6 +145,7 @@ export default async function CpaPage() {
           </div>
         )}
       </section>
+      <HistoryBox section="cpa" />
     </div>
   );
 }

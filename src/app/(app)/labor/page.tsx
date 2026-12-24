@@ -6,6 +6,7 @@ import { getYear, loadYear, workerTotals } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import Link from "next/link";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Labor" };
 
@@ -17,6 +18,7 @@ export default async function LaborPage() {
   return (
     <div>
       <PageHeader
+        history
         title={`Paid help ${d.year}`}
         intro={`${ENTITIES.labor.intro} ${ENTITIES.workers.intro} Anyone paid ${money(d.settings.threshold1099)} or more in the year needs a 1099-NEC by January 31.`}
         actions={
@@ -90,10 +92,11 @@ export default async function LaborPage() {
           )}
         </section>
 
-        <SettingsPanel title="1099 threshold">
+        <SettingsPanel title="1099 threshold" section="labor">
           <SettingField name="threshold1099" label="1099 threshold per worker ($)" value={d.settings.threshold1099} type="number" hint="Anyone paid this much or more in a year needs a 1099. $2,000 for payments from 2026 on. CPA to confirm." />
         </SettingsPanel>
       </div>
+      <HistoryBox section="labor" />
     </div>
   );
 }

@@ -3,11 +3,19 @@ import { cache } from "react";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attentionItems, attentionIcon } from "./attention";
-import { fmtDate, money, todayISO } from "./format";
+import { fmtDate, historyTime, money, todayISO } from "./format";
+import { changesToSee, sentence } from "./history";
 import { checks, getYear, loadYear, upcomingDeadlines } from "./reports";
 
 export type Notice = { key: string; href: string; icon: string; text: string; note?: string; tone: "red" | "amber" | "grey" };
-export type NoticeGroup = { title: string; items: Notice[] };
+export type NoticeGroup = {
+  title: string;
+  items: Notice[];
+  /** How many there are, when only the newest are listed. */
+  total?: number;
+  /** Other people's changes: the newest one listed. "Mark as seen" clears it and everything before it. */
+  seenUpTo?: number;
+};
 
 /** Invoices show here once they are overdue or due within this many days. */
 const INVOICE_DAYS = 7;
@@ -22,11 +30,11 @@ function when(days: number) {
   return days < 0 ? `${-days} days late` : `Due in ${days} days`;
 }
 
-/** Everything Jonathan needs to know, for the bell: what is due, who owes him, and what to fix. Each one goes away once it is dealt with. */
-export const getNotifications = cache(async (twoStep: boolean): Promise<NoticeGroup[]> => {
+/** Everything Jonathan needs to know, for the bell: what other people changed, what is due, who owes him, and what to fix. Each one goes away once it is dealt with. */
+export const getNotifications = cache(async (twoStep: boolean, owner: boolean): Promise<NoticeGroup[]> => {
   const today = todayISO();
   const year = await getYear();
-  const [d, deadlines, invoices] = await Promise.all([
+  const [d, deadlines, invoices, changes] = await Promise.all([
     loadYear(year),
     upcomingDeadlines(30),
     // Any year, so an old invoice isn't forgotten when a new year is picked. Without a due date it counts as late after 30 days.
@@ -37,6 +45,7 @@ export const getNotifications = cache(async (twoStep: boolean): Promise<NoticeGr
         from sales t left join customers c on c.id = t.customer_id
         where t.date_paid is null and t.amount > 0 and coalesce(t.due_date, t.date + 30) <= ${today}::date + ${INVOICE_DAYS}::int
       ) x where owed > 0 order by due, id`),
+    changesToSee({ owner }),
   ]);
 
   const due: Notice[] = deadlines.map((x) => ({
@@ -57,7 +66,10 @@ export const getNotifications = cache(async (twoStep: boolean): Promise<NoticeGr
   // Late invoices are already listed one by one above.
   const fix: Notice[] = attentionItems(checks(d), twoStep).filter((t) => !(t.tone === "red" && t.href.startsWith("/sales"))).map((t) => ({ key: t.text, href: t.href, icon: attentionIcon(t.href), text: t.text, tone: t.tone }));
 
+  const others: Notice[] = changes.rows.map((h) => ({ key: `h${h.id}`, href: `/history?entry=${h.id}`, icon: "history", text: sentence(h), note: `${h.title} · ${historyTime(h.at)}`, tone: "amber" }));
+
   return [
+    { title: "Changes by other people", items: others, total: changes.total, seenUpTo: changes.rows[0]?.id },
     { title: "Coming up", items: due },
     { title: "Money owed to you", items: owed },
     { title: `To finish for ${year}`, items: fix },

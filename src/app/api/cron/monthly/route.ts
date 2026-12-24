@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (!s.monthlyEmailAuto) return Response.json({ skipped: "turned off in Settings" });
   const { year, month } = lastMonth();
   if (s.monthlyEmailLastSent === monthKey(year, month)) return Response.json({ skipped: `already sent for ${monthKey(year, month)}` });
-  const result = await sendMonthlySummary(year, month);
+  const result = await sendMonthlySummary(year, month, null);
   if (!result.ok) {
     console.error("monthly summary not sent:", result.error);
     return Response.json({ error: result.error }, { status: 500 });

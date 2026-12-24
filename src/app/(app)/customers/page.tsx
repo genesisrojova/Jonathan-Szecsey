@@ -3,6 +3,7 @@ import { ENTITIES } from "@/lib/entities";
 import { customerSetup, customerTotals, getYear, loadYear, st5Missing } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Customers" };
 
@@ -11,7 +12,7 @@ export default async function CustomersPage() {
   const rows = customerTotals(d);
   return (
     <div>
-      <PageHeader title="Customers" intro={`${ENTITIES.customers.intro} A red row is a restaurant buying to resell without an ST-5 on file.`} actions={<AddButton href="/new/customers" label="Add customer" />} />
+      <PageHeader history title="Customers" intro={`${ENTITIES.customers.intro} A red row is a restaurant buying to resell without an ST-5 on file.`} actions={<AddButton href="/new/customers" label="Add customer" />} />
       <SearchBox scope="customers" barClass="mb-6" />
       {rows.length === 0 ? (
         <Empty>Add each restaurant and regular customer once. Sales then pick from this list.</Empty>
@@ -72,6 +73,7 @@ export default async function CustomersPage() {
           })}
         />
       )}
+      <HistoryBox section="customers" />
     </div>
   );
 }

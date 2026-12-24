@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { NoticeGroup } from "@/lib/notifications";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
+import { markChangesSeen } from "@/app/actions";
 
 const LOOK = {
   red: { icon: "bg-clay-50 text-clay-700", word: "Urgent" },
@@ -15,7 +16,7 @@ const LOOK = {
 /** The bell at the top right, and the list it opens. `dark` is the one on the phone's green bar. No groups yet = still loading. */
 export function Notifications({ groups, dark }: { groups?: NoticeGroup[]; dark?: boolean }) {
   const list = useRef<HTMLDialogElement>(null);
-  const count = (groups ?? []).reduce((a, g) => a + g.items.length, 0);
+  const count = (groups ?? []).reduce((a, g) => a + (g.total ?? g.items.length), 0);
   return (
     <>
       <button
@@ -43,7 +44,15 @@ export function Notifications({ groups, dark }: { groups?: NoticeGroup[]; dark?:
           <div className="space-y-5">
             {groups.map((g) => (
               <section key={g.title}>
-                <h3 className="px-3 pb-2 text-sm font-semibold">{g.title}</h3>
+                <div className="flex items-center justify-between gap-3 px-3 pb-2">
+                  <h3 className="text-sm font-semibold">{g.title}</h3>
+                  {g.seenUpTo ? (
+                    <form action={markChangesSeen}>
+                      <input type="hidden" name="upTo" value={g.seenUpTo} />
+                      <button className="btn-secondary btn-small">Mark as seen</button>
+                    </form>
+                  ) : null}
+                </div>
                 <ul className="space-y-2">
                   {g.items.map((n) => (
                     <li key={n.key}>
@@ -59,6 +68,7 @@ export function Notifications({ groups, dark }: { groups?: NoticeGroup[]; dark?:
                     </li>
                   ))}
                 </ul>
+                {g.total && g.total > g.items.length ? <Link href="/history" className="btn-secondary mt-2 w-full">See all {g.total} in History</Link> : null}
               </section>
             ))}
           </div>

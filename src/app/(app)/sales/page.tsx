@@ -9,6 +9,7 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { SettingField } from "@/components/SettingField";
 import { reminderLink } from "@/lib/email";
 import { SearchBox } from "@/components/SearchBox";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Sales" };
 
@@ -27,7 +28,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
+      <PageHeader history title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
       <SearchBox scope="sales" barClass="mb-6" />
       <Stats>
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />
@@ -114,12 +115,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           })}
         />
       )}
-      <SettingsPanel title="Details on your invoices">
+      <SettingsPanel title="Details on your invoices" section="sales">
         <SettingField name="address" label="Business address" value={d.settings.address} />
         <SettingField name="phone" label="Phone" value={d.settings.phone} />
         <SettingField name="email" label="Business email" value={d.settings.email} />
         <SettingField name="paymentApps" label="Apps used to get paid" value={d.settings.paymentApps} hint="For example Zelle, Venmo, Square. Printed under Ways to pay." />
       </SettingsPanel>
+      <HistoryBox section="sales" />
     </div>
   );
 }

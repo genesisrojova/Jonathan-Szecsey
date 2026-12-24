@@ -18,7 +18,7 @@ const PILL = { red: "pill-red", amber: "pill-amber", green: "pill-green", grey: 
  * the results take the place of the rest of the page (.search-on in globals.css).
  * `scope` is the corner it looks in; "all" is everything.
  */
-export function SearchBox({ scope, barClass = "" }: { scope: Scope; barClass?: string }) {
+export function SearchBox({ scope, barClass = "", beside }: { scope: Scope; barClass?: string; /** Sits to the right of the box. */ beside?: React.ReactNode }) {
   const params = useSearchParams();
   const path = usePathname();
   const router = useRouter();
@@ -112,11 +112,11 @@ export function SearchBox({ scope, barClass = "" }: { scope: Scope; barClass?: s
 
   return (
     <div className={`no-print ${text ? "search-on" : ""}`}>
-      <div className={barClass}>
+      <div className={`flex items-center gap-2 ${barClass}`}>
         <form
           role="search"
           aria-label={SCOPES[scope].label}
-          className="relative"
+          className="relative min-w-0 flex-1"
           onSubmit={(e) => {
             e.preventDefault();
             input.current?.blur(); // puts the phone keyboard away
@@ -146,6 +146,7 @@ export function SearchBox({ scope, barClass = "" }: { scope: Scope; barClass?: s
             </button>
           ) : null}
         </form>
+        {beside}
       </div>
 
       {text ? (

@@ -7,8 +7,8 @@ import { getYear } from "@/lib/reports";
 
 export const dynamic = "force-dynamic";
 
-async function Bell({ twoStep, dark }: { twoStep: boolean; dark?: boolean }) {
-  return <Notifications groups={await getNotifications(twoStep)} dark={dark} />;
+async function Bell({ twoStep, owner, dark }: { twoStep: boolean; owner: boolean; dark?: boolean }) {
+  return <Notifications groups={await getNotifications(twoStep, owner)} dark={dark} />;
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // The page doesn't wait for the bell's list.
   const bell = (dark?: boolean) => (
     <Suspense fallback={<Notifications dark={dark} />}>
-      <Bell twoStep={user.twoStep} dark={dark} />
+      <Bell twoStep={user.twoStep} owner={user.owner} dark={dark} />
     </Suspense>
   );
   return (
