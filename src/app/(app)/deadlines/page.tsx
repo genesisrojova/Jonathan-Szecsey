@@ -16,7 +16,6 @@ export default async function DeadlinesPage() {
   return (
     <div>
       <PageHeader
-        history
         title="Tax & filing deadlines"
         intro="A date on a weekend or holiday moves to the next business day. The CPA confirms which ones apply. Red = due within 30 days and not done."
         actions={<AddButton href="/new/deadlines" label="Add deadline" />}

@@ -5,7 +5,7 @@ import { Icon } from "./Icon";
 
 const SHOWN = 10;
 
-/** The History box at the end of a section's page: only that section's changes. HistoryButton at the top opens it. */
+/** The History box: only that section's changes. Always the last thing on a section's page. */
 export async function HistoryBox({ section }: { section: SectionKey }) {
   const { rows, total } = await readHistory({ section });
   return (

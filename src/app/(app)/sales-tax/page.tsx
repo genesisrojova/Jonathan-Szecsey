@@ -37,7 +37,6 @@ export default async function SalesTaxPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        history
         title={`Sales tax ${year}`}
         intro="Only needed if the CPA says to register for Georgia sales tax. Sales to restaurants with an ST-5 on file are resale, not taxable. Returns are usually due the 20th of the month after the period (CPA to confirm)."
       />
