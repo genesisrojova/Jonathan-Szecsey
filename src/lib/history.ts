@@ -180,7 +180,7 @@ const unseen = and(eq(schema.history.notify, true), isNull(schema.history.seenAt
 export async function changesToSee(me: { owner: boolean }, limit = 10) {
   if (!me.owner) return { rows: [] as HistoryRow[], total: 0 };
   const [rows, [{ total }]] = await Promise.all([
-    db.select().from(schema.history).where(unseen).orderBy(desc(schema.history.at), desc(schema.history.id)).limit(limit),
+    db.select().from(schema.history).where(unseen).orderBy(desc(schema.history.id)).limit(limit),
     db.select({ total: count() }).from(schema.history).where(unseen),
   ]);
   return { rows, total };

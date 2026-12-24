@@ -29,7 +29,6 @@ export const NAV: NavGroup[] = [
   },
   {
     items: [
-      { href: "/history", label: "History", icon: "history" },
       { href: "/playbook", label: "Playbook", icon: "playbook" },
       { href: "/settings", label: "Settings", icon: "settings" },
     ],

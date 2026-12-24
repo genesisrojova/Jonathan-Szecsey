@@ -234,7 +234,6 @@ const PAGE_WORDS: Record<string, string> = {
   "/sales-tax": "Georgia return filing",
   "/deadlines": "due date reminder",
   "/cpa": "tax packet Schedule F accountant year end",
-  "/history": "changes changed removed deleted who when activity log",
   "/playbook": "help guide how to",
   "/settings": "password theme dark business info",
 };
@@ -244,6 +243,7 @@ function searchPages(terms: Term[]) {
     ...NAV.flatMap((g) => g.items).map((i) => ({ href: i.href, title: i.label, text: `${i.label} ${PAGE_WORDS[i.href] ?? ""}` })),
     { href: "/dashboard/months", title: "Month by month", text: "Month by month monthly profit compare" },
     { href: "/dashboard/to-do", title: "To-do & email", text: "To-do todo needs attention email monthly summary" },
+    { href: "/history", title: "History", text: "History changes changed removed deleted who when activity log" },
   ];
   return pick("pages", "Pages", "dashboard", terms, pages);
 }
