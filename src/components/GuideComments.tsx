@@ -69,7 +69,7 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
   }, undefined);
   const shown = comments.find((c) => c.id === openId);
 
-  function write(at: Spot | null) {
+  function write(at: Spot) {
     setPicking(false);
     setDraft(at);
     writing.current?.showModal();
@@ -139,31 +139,21 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
       {draft ? <Pin at={draft} label="Your new comment" onClick={() => write(draft)}><Icon name="comment" className="h-5 w-5" /></Pin> : null}
 
       <div data-comment-ui className="no-print pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-end gap-3 *:pointer-events-auto sm:inset-x-8 sm:bottom-8">
-        {picking ? (
-          <div className="w-full rounded-2xl border-2 border-white bg-leaf-700 p-4 text-white shadow-lg sm:w-96">
-            <p role="status" className="text-base font-semibold">Tap the spot you want to comment on</p>
-            <p className="mt-1 text-sm">Any picture, step or heading. You can scroll first.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => write(null)} className="btn-secondary border-transparent!">Comment on the whole page</button>
-              <button type="button" onClick={() => setPicking(false)} className="btn border border-white/50">Cancel</button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {saved ? <p role="status" className="rounded-xl border border-soil-200 bg-surface px-4 py-3 text-sm font-medium text-leaf-900 shadow-lg">Your comment is saved. Thank you!</p> : null}
-            <button
-              type="button"
-              onClick={() => {
-                setSaved(false);
-                setPicking(true);
-              }}
-              className="inline-flex min-h-14 items-center gap-2.5 rounded-full border-2 border-white bg-leaf-700 px-5 text-base font-semibold text-white shadow-lg hover:bg-leaf-800"
-            >
-              <Icon name="comment" className="h-7 w-7" />
-              Comment
-            </button>
-          </>
-        )}
+        {saved ? <p role="status" className="rounded-xl border border-soil-200 bg-surface px-4 py-3 text-sm font-medium text-leaf-900 shadow-lg">Your comment is saved. Thank you!</p> : null}
+        {/* While picking, the same button says what to do next, and tapping it again stops. */}
+        <button
+          type="button"
+          aria-pressed={picking}
+          title={picking ? "Stop commenting" : undefined}
+          onClick={() => {
+            setSaved(false);
+            setPicking(!picking);
+          }}
+          className={`inline-flex min-h-14 items-center gap-2.5 rounded-full border-2 border-white px-5 text-base font-semibold shadow-lg ${picking ? "bg-[#e8a33d] text-[#1e2a1f] hover:bg-[#f0b354]" : "bg-leaf-700 text-white hover:bg-leaf-800"}`}
+        >
+          <Icon name={picking ? "close" : "comment"} className={picking ? "h-5 w-5" : "h-7 w-7"} />
+          {picking ? "Tap any spot" : "Comment"}
+        </button>
       </div>
 
       <Sheet ref={writing} title="Leave a comment" className="guide-comment rounded-t-3xl sm:rounded-3xl">
@@ -181,7 +171,7 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
           <input type="hidden" name="x" value={draft?.x ?? ""} />
           <input type="hidden" name="y" value={draft?.y ?? ""} />
           <div>
-            <label className="label" htmlFor="gc-body">What would you like to add or change{draft ? " here" : ""}?</label>
+            <label className="label" htmlFor="gc-body">What would you like to add or change here?</label>
             <textarea id="gc-body" name="body" required maxLength={2000} rows={5} className="input" value={body} onChange={(e) => setBody(e.target.value)} />
           </div>
           {state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : null}
