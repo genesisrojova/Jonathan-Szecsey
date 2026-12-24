@@ -43,7 +43,7 @@ export function YearChart({ totalIn, totalOut }: { totalIn: number[]; totalOut: 
               <span className="w-[32%] max-w-3.5 rounded-t-[4px] bg-wheat-500" style={{ height: h(totalOut[i]) }} />
             </span>
             <span className={`pt-1.5 text-xs leading-4 ${at === i ? "text-white" : "text-leaf-200"}`}>
-              {m[0]}<span className="hidden sm:inline">{m.slice(1)}</span>
+              {m}
             </span>
           </button>
         ))}

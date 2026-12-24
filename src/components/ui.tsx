@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
+import { HistoryButton } from "./HistoryButton";
 import { deleteEntity } from "@/app/actions";
 import { MONTHS } from "@/lib/constants";
 
-export function PageHeader({ title, intro, actions, back }: { title: string; intro?: string; actions?: React.ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, intro, actions, back, history }: { title: string; intro?: string; actions?: React.ReactNode; back?: { href: string; label: string }; /** Adds a button that opens the page's HistoryBox. */ history?: boolean }) {
   // "Sales 2027" shows the year in a quieter color.
   const m = title.match(/^(.*\S)\s+(\d{4})$/);
   return (
@@ -14,7 +15,7 @@ export function PageHeader({ title, intro, actions, back }: { title: string; int
           {back.label}
         </Link>
       ) : null}
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-5 lg:pr-14 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
             <h1>
               {m ? m[1] : title}
@@ -22,7 +23,7 @@ export function PageHeader({ title, intro, actions, back }: { title: string; int
             </h1>
             {intro && <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-pretty text-stone-600">{intro}</p>}
         </div>
-        {actions && <div className="no-print flex shrink-0 flex-wrap gap-2 max-md:[&>*]:flex-1 md:flex-nowrap">{actions}</div>}
+        {actions || history ? <div className="no-print flex shrink-0 flex-wrap gap-2 max-md:[&>*]:flex-1 md:flex-nowrap">{actions}{history ? <HistoryButton /> : null}</div> : null}
       </div>
     </div>
   );

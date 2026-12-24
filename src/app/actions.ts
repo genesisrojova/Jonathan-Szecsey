@@ -524,6 +524,8 @@ export async function sendLastMonthNow(_: FormState): Promise<FormState> {
 export async function markChangesSeen(form: FormData) {
   const me = await requireUser();
   if (!me.owner) return;
-  await markSeen(str(form, "ids").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0));
+  const upTo = Number(form.get("upTo"));
+  if (!Number.isInteger(upTo) || upTo < 1) return;
+  await markSeen(upTo);
   revalidatePath("/", "layout");
 }

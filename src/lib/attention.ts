@@ -20,3 +20,8 @@ export function attentionItems(c: ReturnType<typeof checks>, twoStep: boolean): 
   ];
   return items.filter(Boolean) as AttentionItem[];
 }
+
+const ICON: Record<string, string> = { "/sales": "sales", "/customers": "customers", "/labor": "labor", "/expenses": "expenses", "/settings": "settings" };
+
+/** The icon of the page an item opens. */
+export const attentionIcon = (href: string) => ICON[href.split(/[?#]/)[0]] ?? "deadlines";

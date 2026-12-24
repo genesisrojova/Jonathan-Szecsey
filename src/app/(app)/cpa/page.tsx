@@ -9,6 +9,7 @@ import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
 import Link from "next/link";
 import { EmailFiles } from "@/components/EmailFiles";
+import { SearchBox } from "@/components/SearchBox";
 import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "CPA packet" };
@@ -32,6 +33,7 @@ export default async function CpaPage() {
   return (
     <div className="space-y-8">
       <PageHeader
+        history
         title={`CPA packet ${year}`}
         intro="The year-end summary for the CPA, lined up with IRS Schedule F. Download it and send it with the receipts by January 31."
         actions={
@@ -41,6 +43,7 @@ export default async function CpaPage() {
           </>
         }
       />
+      <SearchBox scope="cpa" barClass="mb-6" />
       <section className="card">
         <h2 className="mb-1">Email the packet to the CPA</h2>
         <p className="mb-3 text-sm text-stone-600">
@@ -93,7 +96,7 @@ export default async function CpaPage() {
         <Stat label="Net farm profit" value={money(p.netProfit)} tone={p.netProfit < 0 ? "red" : "green"} note="Before depreciation" />
       </Stats>
 
-      <section className="overflow-x-auto rounded-2xl border border-soil-200">
+      <section id="schedule-f" className="overflow-x-auto rounded-2xl border border-soil-200">
         <table className="table">
           <thead><tr><th>Schedule F line</th><th>Category</th><th className="num">Year total</th></tr></thead>
           <tbody>
@@ -128,7 +131,7 @@ export default async function CpaPage() {
         ) : (
           <div className="divide-y divide-soil-100 rounded-2xl border border-soil-200">
             {list.map((i) => (
-              <form key={i.id} action={setChecklistStatus} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <form key={i.id} id={`doc-${i.id}`} action={setChecklistStatus} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <input type="hidden" name="id" value={i.id} />
                 <span className="text-sm">{i.item}</span>
                 <span className="flex items-center gap-1.5">

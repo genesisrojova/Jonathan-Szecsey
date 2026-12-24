@@ -1,7 +1,7 @@
 import Link from "next/link";
+import { historyTime } from "@/lib/format";
 import { SECTIONS, isSection, type HistoryRow } from "@/lib/history";
 
-const when = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const LOOK = {
   added: { word: "Added", pill: "pill-green" },
   changed: { word: "Changed", pill: "pill-amber" },
@@ -10,7 +10,7 @@ const LOOK = {
 };
 
 /** Changes, newest first: who, when, what it was and what it became. `showSection` names the page each one belongs to. */
-export function HistoryList({ rows, showSection }: { rows: HistoryRow[]; showSection?: boolean }) {
+export function HistoryList({ rows, showSection, open }: { rows: HistoryRow[]; showSection?: boolean; /** Shows every value without a tap. */ open?: boolean }) {
   return (
     <ul className="divide-y divide-soil-100">
       {rows.map((h) => {
@@ -27,9 +27,9 @@ export function HistoryList({ rows, showSection }: { rows: HistoryRow[]; showSec
             <p className="mt-1.5 font-semibold break-words text-leaf-900">
               {h.entity && h.recordId && h.action !== "removed" ? <Link href={`/edit/${h.entity}/${h.recordId}`} className="hover:underline">{h.title}</Link> : h.title}
             </p>
-            <p className="text-stone-600">By {h.userName}, <time dateTime={h.at.toISOString()}>{when.format(h.at)}</time></p>
+            <p className="text-stone-600">By {h.userName}, <time dateTime={h.at.toISOString()}>{historyTime(h.at)}</time></p>
             {h.details.length ? (
-              <details className="mt-1" open={h.action === "changed" && h.details.length <= 4}>
+              <details className="mt-1" open={open || (h.action === "changed" && h.details.length <= 4)}>
                 <summary className="inline-flex min-h-9 items-center text-sm font-medium text-leaf-700">
                   {h.action === "changed" ? "What changed" : h.action === "removed" ? "What it said" : "Details"}
                 </summary>

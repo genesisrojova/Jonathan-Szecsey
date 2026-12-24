@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { Empty, PageHeader } from "@/components/ui";
 import { HistoryList } from "@/components/HistoryList";
-import { HISTORY_PAGE, SECTIONS, isSection, readHistory } from "@/lib/history";
+import { HISTORY_PAGE, SECTIONS, historyEntry, isSection, readHistory } from "@/lib/history";
 
 export const metadata = { title: "History" };
 
-export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ section?: string; person?: string; page?: string }> }) {
+export default async function HistoryPage({ searchParams }: { searchParams: Promise<{ section?: string; person?: string; page?: string; entry?: string }> }) {
   const sp = await searchParams;
+  if (sp.entry) {
+    const id = Number(sp.entry);
+    const row = Number.isInteger(id) && id > 0 && id < 2 ** 31 ? await historyEntry(id) : null;
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title="One change" back={{ href: "/history", label: "All history" }} />
+        {row ? <HistoryList rows={[row]} showSection open /> : <Empty>That line isn&apos;t in the history.</Empty>}
+      </div>
+    );
+  }
   const section = isSection(sp.section) ? sp.section : undefined;
   const person = typeof sp.person === "string" && sp.person ? sp.person : undefined;
   const page = Math.min(100000, Math.max(1, Math.floor(Number(sp.page)) || 1));

@@ -1,21 +1,20 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { checks, getYear, loadYear, monthlySummary, salesPaid, upcomingDeadlines } from "@/lib/reports";
+import { checks, getYear, loadYear, monthlySummary, salesPaid } from "@/lib/reports";
 import { money, pct } from "@/lib/format";
 import { attentionItems } from "@/lib/attention";
 import { AttentionList } from "@/components/AttentionList";
-import { DashboardHeader } from "@/components/DashboardTabs";
 import { Icon } from "@/components/Icon";
-import { DateLeaf, Money } from "@/components/ui";
+import { DashboardHeader } from "@/components/DashboardTabs";
+import { SearchBox } from "@/components/SearchBox";
+import { Money } from "@/components/ui";
 import { YearChart } from "@/components/YearChart";
-import { QUICK_ADD } from "@/components/quick-add";
 
 export const metadata = { title: "Dashboard" };
 
-// Kept short so the whole page fits on one screen. The rest is on the other dashboard tabs.
-const SHOW_TODO = 3;
-const SHOW_DUE = 3;
+// Kept short so the whole page fits on one screen. The rest is on the other dashboard tabs, and dates are under the bell.
+const SHOW_TODO = 4;
 
 function Figure({ label, value, dot }: { label: string; value: string; dot: string }) {
   return (
@@ -34,7 +33,7 @@ export default async function Dashboard() {
   const me = await requireUser();
   if (!me.welcomed) redirect("/welcome");
   const year = await getYear();
-  const [d, deadlines] = await Promise.all([loadYear(year), upcomingDeadlines(30)]);
+  const d = await loadYear(year);
   const m = monthlySummary(d);
   const c = checks(d);
   const todo = attentionItems(c, me.twoStep);
@@ -42,8 +41,14 @@ export default async function Dashboard() {
   return (
     <div>
       <DashboardHeader year={year} />
+      <SearchBox scope="all" barClass="-mx-4 bg-leaf-700 px-4 pt-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-5 lg:bg-transparent lg:p-0" beside={
+        <Link href="/history" className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/35 px-3.5 text-sm font-medium text-white hover:bg-white/10 lg:min-h-10 lg:border-soil-300 lg:bg-surface lg:text-leaf-900 lg:hover:border-stone-400 lg:hover:bg-soil-50">
+          <Icon name="history" className="h-5 w-5" />
+          History
+        </Link>
+      } />
 
-      <section className="-mx-4 grid gap-3 bg-leaf-700 px-4 pt-4 pb-3 text-white sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-6 lg:gap-6 xl:grid-cols-[1fr_1.35fr] xl:gap-12 lg:rounded-2xl lg:p-6">
+      <section className="-mx-4 grid gap-3 bg-leaf-700 px-4 pt-4 pb-3 text-white sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-5 lg:gap-6 xl:grid-cols-[1fr_1.35fr] xl:gap-12 lg:rounded-2xl lg:p-6">
         <div className="flex flex-col justify-between gap-4">
           <div>
             <h2 className="text-sm font-medium text-leaf-100!">Sales in {year}</h2>
@@ -67,56 +72,13 @@ export default async function Dashboard() {
         <YearChart totalIn={m.totalIn} totalOut={m.totalOut} />
       </section>
 
-      <nav aria-label="Add a record" className="no-print grid grid-cols-4 gap-2 py-3 lg:gap-4 lg:py-6">
-        {QUICK_ADD.map((q) => (
-          <Link
-            key={q.entity}
-            href={`/new/${q.entity}?back=/`}
-            className="group flex flex-col items-center gap-1.5 rounded-2xl bg-soil-50 px-1 pt-3 pb-2.5 text-center transition-colors hover:bg-soil-100 active:bg-soil-100 lg:flex-row lg:gap-4 lg:px-5 lg:py-3.5 lg:text-left"
-          >
-            <Icon name={q.icon} className="h-7 w-7 text-leaf-700" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-leaf-900 lg:text-base"><span className="sr-only">Add </span>{q.label}</span>
-              <span className="hidden text-[13px] leading-snug text-stone-500 xl:block">{q.note}</span>
-            </span>
-            <Icon name="plus" className="hidden h-4 w-4 text-leaf-700 xl:block" />
-          </Link>
-        ))}
-      </nav>
-
-      <div className="grid gap-3 lg:grid-cols-2 lg:gap-12">
-        <section>
-          <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
-            <h2>Needs attention</h2>
-            {todo.length > SHOW_TODO && <Link href="/dashboard/to-do" className="link text-sm">See all {todo.length}</Link>}
-          </div>
-          <AttentionList items={todo.slice(0, SHOW_TODO)} short />
-        </section>
-        <section>
-          <div className="mb-1 flex min-h-9 items-center justify-between gap-2">
-            <h2>Due in the next 30 days</h2>
-            <Link href="/deadlines" className="link text-sm">All deadlines</Link>
-          </div>
-          {deadlines.length === 0 ? (
-            <p className="py-2 text-sm text-stone-600">Nothing due.</p>
-          ) : (
-            <ul className="divide-y divide-soil-100">
-              {deadlines.slice(0, SHOW_DUE).map((x) => (
-                <li key={x.id} className="flex items-center gap-3 py-2">
-                  <DateLeaf date={x.dueDate} tone={x.overdue ? "red" : undefined} />
-                  <span className="text-sm leading-snug">
-                    {x.overdue ? <span className="font-semibold text-clay-700">Late: </span> : null}
-                    {x.what}
-                  </span>
-                </li>
-              ))}
-              {deadlines.length > SHOW_DUE && (
-                <li className="py-2"><Link href="/deadlines" className="text-sm font-medium text-stone-600 hover:underline">{deadlines.length - SHOW_DUE} more</Link></li>
-              )}
-            </ul>
-          )}
-        </section>
-      </div>
+      <section className="pt-5 lg:pt-7">
+        <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
+          <h2>Needs attention</h2>
+          {todo.length > SHOW_TODO && <Link href="/dashboard/to-do" className="btn-secondary btn-small">See all {todo.length}</Link>}
+        </div>
+        <AttentionList items={todo.slice(0, SHOW_TODO)} short />
+      </section>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { HistoryDetail } from "@/db/schema";
 import { ENTITIES, type EntityKey } from "./entities";
@@ -186,6 +186,15 @@ export async function changesToSee(me: { owner: boolean }, limit = 10) {
   return { rows, total };
 }
 
-export async function markSeen(ids: number[]) {
-  if (ids.length) await db.update(schema.history).set({ seenAt: new Date() }).where(and(unseen, inArray(schema.history.id, ids)));
+/** `upTo` is the newest change he was shown, so one made a second ago isn't cleared unseen. */
+export async function markSeen(upTo: number) {
+  await db.update(schema.history).set({ seenAt: new Date() }).where(and(unseen, lte(schema.history.id, upTo)));
 }
+
+export async function historyEntry(id: number) {
+  const [row] = await db.select().from(schema.history).where(eq(schema.history.id, id));
+  return row ?? null;
+}
+
+/** "Casey (CPA) changed an expense" */
+export const sentence = (h: HistoryRow) => `${h.userName} ${h.action} ${/^[aeiou]/i.test(h.kind) ? "an" : "a"} ${h.kind}`;

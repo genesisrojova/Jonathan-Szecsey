@@ -5,6 +5,7 @@ import { MileageRates } from "@/components/MileageRates";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money, todayISO } from "@/lib/format";
+import { SearchBox } from "@/components/SearchBox";
 import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Mileage" };
@@ -19,7 +20,8 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const latest = d.rates.filter((r) => r.startsOn <= todayISO()).at(-1);
   return (
     <div>
-      <PageHeader title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
+      <PageHeader history title={`Mileage ${d.year}`} intro={ENTITIES.mileage.intro} actions={<><ExcelButton kind="mileage" year={d.year} month={month} /><AddButton href="/new/mileage" label="Add trip" /></>} />
+      <SearchBox scope="mileage" barClass="mb-6" />
       <Stats>
         <Stat label="Miles" value={miles.toLocaleString("en-US", { maximumFractionDigits: 1 })} note={`${rows.length} trips`} />
         <Stat label="Deduction" value={money(deduction)} />
@@ -62,7 +64,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
           }))}
         />
       )}
-      <details className="card mt-6" open={noRate || d.rates.length === 0}>
+      <details id="rates" className="card mt-6" open={noRate || d.rates.length === 0}>
         <summary className="text-sm font-medium text-leaf-700">IRS mileage rates{latest ? ` (now $${latest.ratePerMile} a mile)` : ""}</summary>
         <div className="mt-4"><MileageRates rates={d.rates} /></div>
       </details>

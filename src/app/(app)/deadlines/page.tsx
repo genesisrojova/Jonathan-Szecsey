@@ -4,6 +4,7 @@ import { setDeadlineStatus } from "@/app/actions";
 import { AddButton, EditLink, PageHeader, ResponsiveTable } from "@/components/ui";
 import { DEADLINE_STATUS } from "@/lib/constants";
 import { fmtDate, todayISO } from "@/lib/format";
+import { SearchBox } from "@/components/SearchBox";
 import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Deadlines" };
@@ -15,10 +16,12 @@ export default async function DeadlinesPage() {
   return (
     <div>
       <PageHeader
+        history
         title="Tax & filing deadlines"
         intro="A date on a weekend or holiday moves to the next business day. The CPA confirms which ones apply. Red = due within 30 days and not done."
         actions={<AddButton href="/new/deadlines" label="Add deadline" />}
       />
+      <SearchBox scope="deadlines" barClass="mb-6" />
       <ResponsiveTable
         head={[{ label: "Due" }, { label: "What" }, { label: "Who" }, { label: "Applies?" }, { label: "Status" }, { label: "Notes" }, { label: "" }]}
         rows={rows.map((r) => {

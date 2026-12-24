@@ -8,6 +8,7 @@ import { fmtDate, money } from "@/lib/format";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { SettingField } from "@/components/SettingField";
 import { reminderLink } from "@/lib/email";
+import { SearchBox } from "@/components/SearchBox";
 import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Sales" };
@@ -27,7 +28,8 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <PageHeader title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
+      <PageHeader history title={`Sales ${d.year}`} intro={ENTITIES.sales.intro} actions={<><ExcelButton kind="sales" year={d.year} month={month} show={unpaidOnly ? "unpaid" : undefined} /><AddButton href="/new/sales" label="Add sale" /></>} />
+      <SearchBox scope="sales" barClass="mb-6" />
       <Stats>
         <Stat label="Sales shown" value={money(total)} note={`${rows.length} entries`} />
         <Stat label="Unpaid" value={money(unpaid.reduce((a, s) => a + amountOwed(s, d), 0))} tone={unpaid.length ? "amber" : undefined} note={`${unpaid.length} invoices`} />
