@@ -1,16 +1,15 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { addGuideComment, deleteGuideComment, setGuideCommentDone, type FormState } from "@/app/actions";
 import { Icon } from "./Icon";
-import { Sheet } from "./Sheet";
 
 type Spot = { spot: string; x: number; y: number };
 export type PinnedComment = { id: number; n: number; spot: string | null; x: number | null; y: number | null; body: string; by: string; when: string; mine: boolean; label: string };
 
-/** Keeps a pin on its spot when the page changes size or a picture loads. */
+/** Where a spot is on the page now, also after the page changes size or a picture loads. */
 function usePlace(at: Spot | null) {
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
+  const [place, setPlace] = useState<{ left: number; top: number; width: number } | null>(null);
   const { spot, x, y } = at ?? {};
   useEffect(() => {
     if (spot === undefined || x === undefined || y === undefined) return;
@@ -20,7 +19,7 @@ function usePlace(at: Spot | null) {
     const measure = () => {
       const r = el.getBoundingClientRect();
       const m = main.getBoundingClientRect();
-      setPlace({ left: Math.min(r.left - m.left + r.width * x, m.width - 46), top: r.top - m.top + r.height * y });
+      setPlace({ left: r.left - m.left + r.width * x, top: r.top - m.top + r.height * y, width: m.width });
     };
     const watch = new ResizeObserver(measure);
     watch.observe(main);
@@ -30,7 +29,7 @@ function usePlace(at: Spot | null) {
   return at ? place : null;
 }
 
-function Pin({ at, label, onClick, children }: { at: Spot; label: string; onClick?: () => void; children: React.ReactNode }) {
+function Pin({ at, label, onClick, children }: { at: Spot; label: string; onClick: () => void; children: React.ReactNode }) {
   const place = usePlace(at);
   if (!place) return null;
   return (
@@ -39,7 +38,7 @@ function Pin({ at, label, onClick, children }: { at: Spot; label: string; onClic
       data-comment-ui
       aria-label={label}
       onClick={onClick}
-      style={place}
+      style={{ left: Math.min(place.left, place.width - 46), top: place.top }}
       // The point at the bottom left sits on the spot.
       className="no-print absolute z-[5] grid h-11 w-11 -translate-y-full place-items-center rounded-full rounded-bl-none border-2 border-white bg-[#e8a33d] font-display text-base font-semibold text-[#1e2a1f] shadow-lg hover:bg-[#f0b354]"
     >
@@ -48,10 +47,67 @@ function Pin({ at, label, onClick, children }: { at: Spot; label: string; onClic
   );
 }
 
+const EDGE = 16;
+const PIN = 52;
+
+/** The comment box. It opens right at the spot: under it, or over the pin when the spot is low on the screen. */
+function Box({ at, title, onLeave, onClose, children }: { at: Spot; title: string; onLeave: () => void; onClose: () => void; children: React.ReactNode }) {
+  const place = usePlace(at);
+  const box = useRef<HTMLDivElement>(null);
+  const ready = !!place;
+  const [above, setAbove] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!ready || !el) return;
+    const spotY = parseFloat(el.dataset.top!) + el.closest("main")!.getBoundingClientRect().top;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAbove(spotY + 12 + el.offsetHeight > innerHeight && spotY - PIN - el.offsetHeight > 64);
+    (el.querySelector<HTMLElement>("textarea") ?? el).focus({ preventScroll: true });
+    requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
+  }, [ready, at.spot, at.x, at.y]);
+
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      if (!(e.target as Element).closest("[data-comment-ui]")) onLeave();
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [onLeave, onClose]);
+
+  if (!place) return null;
+  const width = Math.min(368, place.width - EDGE * 2);
+  return (
+    <div
+      ref={box}
+      data-comment-ui
+      data-top={place.top}
+      role="dialog"
+      aria-label={title}
+      tabIndex={-1}
+      style={{ width, left: Math.max(EDGE, Math.min(place.left, place.width - width - EDGE)), top: above ? place.top - PIN : place.top + 12 }}
+      className={`no-print absolute z-[15] scroll-mt-20 scroll-mb-4 rounded-2xl border border-soil-300 bg-surface p-4 shadow-2xl outline-none ${above ? "-translate-y-full" : ""}`}
+    >
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2>{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-soil-50 text-stone-700">
+          <Icon name="close" className="h-5 w-5" />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** The Comment button on the playbook web page, and the pins people have left. Tap Comment, tap any spot, write. */
 export function GuideComments({ comments }: { comments: PinnedComment[] }) {
-  const writing = useRef<HTMLDialogElement>(null);
-  const reading = useRef<HTMLDialogElement>(null);
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState<Spot | null>(null);
   const [body, setBody] = useState("");
@@ -63,17 +119,20 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
       setBody("");
       setDraft(null);
       setSaved(true);
-      writing.current?.close();
     }
     return next;
   }, undefined);
   const shown = comments.find((c) => c.id === openId);
 
-  function write(at: Spot | null) {
-    setPicking(false);
-    setDraft(at);
-    writing.current?.showModal();
-  }
+  const stopReading = useCallback(() => setOpenId(null), []);
+  const stopWriting = useCallback(() => {
+    setBody("");
+    setDraft(null);
+  }, []);
+  // A stray tap beside the box must not lose what was typed.
+  const leaveWriting = useCallback(() => {
+    if (!body.trim()) stopWriting();
+  }, [body, stopWriting]);
 
   useEffect(() => {
     if (!picking) return;
@@ -86,7 +145,8 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
       e.preventDefault();
       e.stopPropagation();
       const r = el.getBoundingClientRect();
-      write({ spot: el.dataset.spot!, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+      setPicking(false);
+      setDraft({ spot: el.dataset.spot!, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
     };
     const stop = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPicking(false);
@@ -115,7 +175,6 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
     document.querySelector(`[data-spot="${CSS.escape(c.spot)}"]`)?.scrollIntoView({ block: "center" });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpenId(c.id);
-    reading.current?.showModal();
   }, [comments]);
 
   return (
@@ -127,103 +186,80 @@ export function GuideComments({ comments }: { comments: PinnedComment[] }) {
             at={{ spot: c.spot, x: c.x, y: c.y }}
             label={`Comment ${c.n} by ${c.by}`}
             onClick={() => {
+              if (body.trim()) return;
+              stopWriting();
               setPicking(false);
               setOpenId(c.id);
-              reading.current?.showModal();
             }}
           >
             {c.n}
           </Pin>
         ) : null,
       )}
-      {draft ? <Pin at={draft} label="Your new comment" onClick={() => write(draft)}><Icon name="comment" className="h-5 w-5" /></Pin> : null}
+      {draft ? <Pin at={draft} label="Your new comment" onClick={() => document.getElementById("gc-body")?.focus()}><Icon name="comment" className="h-5 w-5" /></Pin> : null}
 
       <div data-comment-ui className="no-print pointer-events-none fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-end gap-3 *:pointer-events-auto sm:inset-x-8 sm:bottom-8">
-        {picking ? (
-          <div className="w-full rounded-2xl border-2 border-white bg-leaf-700 p-4 text-white shadow-lg sm:w-96">
-            <p role="status" className="text-base font-semibold">Tap the spot you want to comment on</p>
-            <p className="mt-1 text-sm">Any picture, step or heading. You can scroll first.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => write(null)} className="btn-secondary border-transparent!">Comment on the whole page</button>
-              <button type="button" onClick={() => setPicking(false)} className="btn border border-white/50">Cancel</button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {saved ? <p role="status" className="rounded-xl border border-soil-200 bg-surface px-4 py-3 text-sm font-medium text-leaf-900 shadow-lg">Your comment is saved. Thank you!</p> : null}
-            <button
-              type="button"
-              onClick={() => {
-                setSaved(false);
-                setPicking(true);
-              }}
-              className="inline-flex min-h-14 items-center gap-2.5 rounded-full border-2 border-white bg-leaf-700 px-5 text-base font-semibold text-white shadow-lg hover:bg-leaf-800"
-            >
-              <Icon name="comment" className="h-7 w-7" />
-              Comment
-            </button>
-          </>
-        )}
+        {saved ? <p role="status" className="rounded-xl border border-soil-200 bg-surface px-4 py-3 text-sm font-medium text-leaf-900 shadow-lg">Your comment is saved. Thank you!</p> : null}
+        {/* While picking, the same button says what to do next, and tapping it again stops. */}
+        <button
+          type="button"
+          aria-pressed={picking}
+          title={picking ? "Stop commenting" : undefined}
+          onClick={() => {
+            setSaved(false);
+            setPicking(!picking);
+          }}
+          className={`min-h-14 items-center gap-2.5 rounded-full border-2 border-white px-5 text-base font-semibold shadow-lg ${draft || shown ? "hidden" : "inline-flex"} ${picking ? "bg-[#e8a33d] text-[#1e2a1f] hover:bg-[#f0b354]" : "bg-leaf-700 text-white hover:bg-leaf-800"}`}
+        >
+          <Icon name={picking ? "close" : "comment"} className={picking ? "h-5 w-5" : "h-7 w-7"} />
+          {picking ? "Tap any spot" : "Comment"}
+        </button>
       </div>
 
-      <Sheet ref={writing} title="Leave a comment" className="guide-comment rounded-t-3xl sm:rounded-3xl">
-        {/* onSubmit rather than action: React clears an action's form, and a comment that fails to send must stay. */}
-        <form
-          data-comment-ui
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            startTransition(() => send(form));
-          }}
-          className="space-y-4 px-3"
-        >
-          <input type="hidden" name="spot" value={draft?.spot ?? ""} />
-          <input type="hidden" name="x" value={draft?.x ?? ""} />
-          <input type="hidden" name="y" value={draft?.y ?? ""} />
-          <div>
-            <label className="label" htmlFor="gc-body">What would you like to add or change{draft ? " here" : ""}?</label>
-            <textarea id="gc-body" name="body" required maxLength={2000} rows={5} className="input" value={body} onChange={(e) => setBody(e.target.value)} />
-          </div>
-          {state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <button className="btn" disabled={pending}>{pending ? "Saving…" : "Save comment"}</button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => {
-                setBody("");
-                setDraft(null);
-                writing.current?.close();
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </Sheet>
-
-      <Sheet ref={reading} title={shown ? `Comment ${shown.n}` : "Comment"} className="guide-comment rounded-t-3xl sm:rounded-3xl">
-        {shown ? (
-          <div data-comment-ui className="px-3">
-            <p className="text-[13px] text-stone-500">{shown.by}, {shown.when}</p>
-            <p className="text-[13px] text-stone-500">{shown.label}</p>
-            <p className="mt-3 text-base break-words whitespace-pre-wrap text-stone-900">{shown.body}</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <form action={setGuideCommentDone} onSubmit={() => reading.current?.close()}>
-                <input type="hidden" name="id" value={shown.id} />
-                <input type="hidden" name="done" value="1" />
-                <button className="btn-secondary">Mark done</button>
-              </form>
-              {shown.mine ? (
-                <form action={deleteGuideComment} onSubmit={() => reading.current?.close()}>
-                  <input type="hidden" name="id" value={shown.id} />
-                  <button className="btn-secondary text-clay-700!">Delete</button>
-                </form>
-              ) : null}
+      {draft ? (
+        <Box at={draft} title="Leave a comment" onLeave={leaveWriting} onClose={stopWriting}>
+          {/* onSubmit rather than action: React clears an action's form, and a comment that fails to send must stay. */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = new FormData(e.currentTarget);
+              startTransition(() => send(form));
+            }}
+            className="space-y-3"
+          >
+            <input type="hidden" name="spot" value={draft.spot} />
+            <input type="hidden" name="x" value={draft.x} />
+            <input type="hidden" name="y" value={draft.y} />
+            <div>
+              <label className="label" htmlFor="gc-body">What would you like to add or change here?</label>
+              <textarea id="gc-body" name="body" required maxLength={2000} rows={4} className="input" value={body} onChange={(e) => setBody(e.target.value)} />
             </div>
+            {state?.error ? <p className="text-sm text-clay-700" role="alert">{state.error}</p> : null}
+            <button className="btn w-full" disabled={pending}>{pending ? "Saving…" : "Save comment"}</button>
+          </form>
+        </Box>
+      ) : null}
+
+      {shown?.spot && shown.x !== null && shown.y !== null ? (
+        <Box key={shown.id} at={{ spot: shown.spot, x: shown.x, y: shown.y }} title={`Comment ${shown.n}`} onLeave={stopReading} onClose={stopReading}>
+          <p className="text-[13px] text-stone-500">{shown.by}, {shown.when}</p>
+          <p className="text-[13px] text-stone-500">{shown.label}</p>
+          <p className="mt-3 text-base break-words whitespace-pre-wrap text-stone-900">{shown.body}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <form action={setGuideCommentDone}>
+              <input type="hidden" name="id" value={shown.id} />
+              <input type="hidden" name="done" value="1" />
+              <button className="btn-secondary">Mark done</button>
+            </form>
+            {shown.mine ? (
+              <form action={deleteGuideComment}>
+                <input type="hidden" name="id" value={shown.id} />
+                <button className="btn-secondary text-clay-700!">Delete</button>
+              </form>
+            ) : null}
           </div>
-        ) : null}
-      </Sheet>
+        </Box>
+      ) : null}
     </>
   );
 }
