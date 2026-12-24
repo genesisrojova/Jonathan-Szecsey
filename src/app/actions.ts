@@ -15,8 +15,11 @@ import { ENTITIES, isEntityKey } from "@/lib/entities";
 import { saveRecord, patchRecord, deleteRecord, getRecord, type CustomerRecord } from "@/lib/records";
 import { describeSettings, diff, isSection, logHistory, markSeen, periodName, type Who } from "@/lib/history";
 import { fmtDate, money, todayISO } from "@/lib/format";
+import { AFTER_LOGIN_COOKIE } from "@/lib/after-login";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { getYear } from "@/lib/reports";
+import { describeSpot } from "@/lib/guide";
+import { GUIDE_OPEN, requireGuide } from "@/lib/guide-access";
 import { CHECKLIST_STATUS, DEADLINE_STATUS, SALES_TAX_FREQUENCY } from "@/lib/constants";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -34,7 +37,10 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
   const ok = user ? await bcrypt.compare(password, user.passwordHash) : await bcrypt.compare(password, "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   if (!user || !ok) return { error: "That email and password don't match." };
-  redirect(await signIn(user.id));
+  const jar = await cookies();
+  const next = jar.get(AFTER_LOGIN_COOKIE)?.value === "/guide" ? "/guide" : "/";
+  jar.delete(AFTER_LOGIN_COOKIE);
+  redirect(await signIn(user.id, next));
 }
 
 export async function logout() {
@@ -528,4 +534,55 @@ export async function markChangesSeen(form: FormData) {
   if (!Number.isInteger(upTo) || upTo < 1) return;
   await markSeen(upTo);
   revalidatePath("/", "layout");
+}
+
+// ---------- the playbook web page (/guide) ----------
+// Comments aren't farm records, so they stay out of History and the change alerts.
+
+const COMMENT_MAX = 2000;
+
+const fraction = (form: FormData, key: string) => {
+  const n = Number(form.get(key));
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
+};
+
+export async function addGuideComment(_: FormState, form: FormData): Promise<FormState> {
+  const { user } = await requireGuide();
+  const body = str(form, "body");
+  if (!body) return { error: "Write your comment first." };
+  if (body.length > COMMENT_MAX) return { error: `Keep it under ${COMMENT_MAX.toLocaleString("en-US")} characters, or send it in two parts.` };
+  const spot = str(form, "spot") || null;
+  if (!describeSpot(spot)) return { error: "That spot isn't on the page anymore. Reload the page and try again." };
+  await db.insert(schema.guideComments).values({
+    body,
+    spot,
+    x: spot ? fraction(form, "x") : null,
+    y: spot ? fraction(form, "y") : null,
+    userId: user.id,
+    userName: user.name,
+  });
+  revalidatePath("/guide", "layout");
+  return { ok: "Comment saved." };
+}
+
+export async function setGuideCommentDone(form: FormData) {
+  await requireGuide();
+  await db.update(schema.guideComments).set({ doneAt: form.get("done") ? new Date() : null, updatedAt: new Date() }).where(eq(schema.guideComments.id, Number(form.get("id"))));
+  revalidatePath("/guide", "layout");
+}
+
+/** People can delete only what they wrote themselves. */
+export async function deleteGuideComment(form: FormData) {
+  const { user } = await requireGuide();
+  await db.delete(schema.guideComments).where(and(eq(schema.guideComments.id, Number(form.get("id"))), eq(schema.guideComments.userId, user.id)));
+  revalidatePath("/guide", "layout");
+}
+
+/** Lets Jonathan's own login open /guide, or closes it to him again. He can't do this himself. */
+export async function setGuideOpen(form: FormData) {
+  const { user } = await requireGuide();
+  if (user.owner) return;
+  const value = !!form.get("open");
+  await db.insert(schema.flags).values({ key: GUIDE_OPEN, value }).onConflictDoUpdate({ target: schema.flags.key, set: { value } });
+  revalidatePath("/guide", "layout");
 }

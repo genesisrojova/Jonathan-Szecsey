@@ -57,6 +57,13 @@
       "when": 1798100150177,
       "tag": "0007_change_history",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798120244923,
+      "tag": "0008_guide_comments",
+      "breakpoints": true
     }
   ]
 }

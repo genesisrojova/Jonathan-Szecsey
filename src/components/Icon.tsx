@@ -1,5 +1,5 @@
 import {
-  Basket, Bell, BookOpenText, CalendarDots, CaretLeft, CaretRight, ClockCounterClockwise, DotsThreeCircle, DownloadSimple, EnvelopeSimple, FilePdf, Files, GearSix,
+  Basket, Bell, BookOpenText, CalendarDots, CaretLeft, CaretRight, ChatCircleText, ClockCounterClockwise, DotsThreeCircle, DownloadSimple, EnvelopeSimple, FilePdf, Files, GearSix,
   HandCoins, House, MagnifyingGlass, Percent, Plus, Receipt, SignOut, Storefront, Tag, Tractor, Truck, X,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
@@ -8,7 +8,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 const ICONS: Record<string, PhosphorIcon> = {
   dashboard: House, sales: Basket, expenses: Receipt, mileage: Truck, equipment: Tractor, labor: HandCoins,
   customers: Storefront, prices: Tag, salesTax: Percent, deadlines: CalendarDots, cpa: Files, settings: GearSix, playbook: BookOpenText,
-  mail: EnvelopeSimple, more: DotsThreeCircle, pdf: FilePdf, bell: Bell, history: ClockCounterClockwise,
+  mail: EnvelopeSimple, more: DotsThreeCircle, pdf: FilePdf, bell: Bell, history: ClockCounterClockwise, comment: ChatCircleText,
 };
 const CONTROLS: Record<string, PhosphorIcon> = { plus: Plus, download: DownloadSimple, chevron: CaretRight, back: CaretLeft, close: X, signOut: SignOut, search: MagnifyingGlass };
 
