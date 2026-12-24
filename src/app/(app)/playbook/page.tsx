@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { SearchBox } from "@/components/SearchBox";
 import { FIRST_TIME, findTopic, GROUPS, HABITS } from "@/lib/playbook";
 import harvest from "@/assets/playbook/harvest.jpg";
 import barn from "@/assets/playbook/barn.jpg";
@@ -27,6 +28,8 @@ export default function PlaybookPage() {
           </p>
         </div>
       </header>
+
+      <SearchBox scope="playbook" />
 
       <section>
         <h2>Three habits keep the books right</h2>

@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { getMileageRates, getSettings } from "@/lib/reports";
 import { SALES_TAX_FREQUENCY } from "@/lib/constants";
+import { SearchBox } from "@/components/SearchBox";
 
 export const metadata = { title: "Settings" };
 
@@ -41,6 +42,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-8">
       <PageHeader title="Business info & settings" intro="Fill this in once and update it if anything changes. The rates below are placeholders for the CPA to confirm." actions={<Link href="/welcome" className="btn-secondary">Open first-time setup</Link>} />
+      <SearchBox scope="settings" barClass="mb-6" />
       {recovered ? (
         <p className="notice" role="status">
           Your new password is saved. Your recovery code was used up, so make a new one under My recovery code below.
@@ -53,7 +55,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </p>
       ) : null}
 
-      <section className="card flex flex-wrap items-center justify-between gap-4">
+      <section id="theme" className="card flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2>Theme</h2>
           <p className="mt-1 text-sm text-stone-600">How the app looks on this phone or computer.</p>
@@ -136,7 +138,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <TwoStep userId={me.id} on={me.twoStep} />
       </section>
 
-      <section className="card space-y-4">
+      <section id="people" className="card space-y-4">
         <h2>People who can sign in</h2>
         <ul className="divide-y divide-soil-100 text-sm">
           {users.map((u) => (

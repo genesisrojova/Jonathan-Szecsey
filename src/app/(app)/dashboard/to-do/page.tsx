@@ -55,8 +55,8 @@ export default async function DashboardToDo() {
         <section>
           <h2 className="mb-2">Jonathan&apos;s 3 habits</h2>
           <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed marker:font-semibold marker:text-leaf-700 text-stone-700">
-            <li><strong>Every purchase:</strong> pay with the business card, tap + Expense, snap the receipt.</li>
-            <li><strong>Every Thursday:</strong> add each delivery (+ Sale) and the miles (+ Trip).</li>
+            <li><strong>Every purchase:</strong> pay with the business card, add the expense, snap the receipt.</li>
+            <li><strong>Every Thursday:</strong> add a sale for each delivery, then the trip for the miles.</li>
             <li><strong>By the 10th:</strong> check last month against the bank and card statements, then email it.</li>
           </ol>
         </section>

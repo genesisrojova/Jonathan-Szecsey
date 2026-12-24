@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, gte, lte, eq } from "drizzle-orm";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { db, schema } from "@/db";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, PERSONAL_PAID_WITH } from "./constants";
@@ -36,7 +37,8 @@ export function rateFor(date: string, rates: { startsOn: string; ratePerMile: nu
   return rate;
 }
 
-export async function loadYear(year: number) {
+/** Shared by the page and the bell, so each request reads the year once. */
+export const loadYear = cache(async (year: number) => {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
   const [sales, expenses, trips, equipment, labor, customers, workers, rates, settings] = await Promise.all([
@@ -57,7 +59,7 @@ export async function loadYear(year: number) {
     return { ...t, rate, deduction: rate == null ? null : r2(t.miles * rate) };
   });
   return { year, settings, sales, expenses, trips: tripsWithRate, equipment, labor, customers, workers, customerById, workerById, rates };
-}
+});
 
 export type YearData = Awaited<ReturnType<typeof loadYear>>;
 

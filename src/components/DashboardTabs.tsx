@@ -9,15 +9,15 @@ const TABS = [
   { href: "/dashboard/to-do", label: "To-do & email" },
 ];
 
-/** Header shared by the three dashboard pages. On phones the tabs carry on from the green top bar. */
+/** Header shared by the three dashboard pages. On phones the buttons carry on from the green top bar. */
 export function DashboardHeader({ year }: { year: number }) {
   const path = usePathname();
   return (
-    <div className="-mx-4 -mt-6 bg-leaf-700 px-2 sm:-mx-8 sm:px-6 lg:mx-0 lg:mt-0 lg:flex lg:items-end lg:justify-between lg:border-b lg:border-soil-200 lg:bg-transparent lg:px-0">
-      <h1 className="sr-only lg:not-sr-only lg:pb-4!">
+    <div className="-mx-4 -mt-6 bg-leaf-700 px-4 pt-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-0 lg:flex lg:items-center lg:justify-between lg:bg-transparent lg:p-0 lg:pr-14">
+      <h1 className="sr-only lg:not-sr-only">
         Dashboard<span className="text-stone-400"> {year}</span>
       </h1>
-      <nav aria-label="Dashboard pages" className="no-print flex justify-between lg:gap-7">
+      <nav aria-label="Dashboard pages" className="no-print flex gap-1.5 min-[360px]:gap-2">
         {TABS.map((t) => {
           const on = path === t.href;
           return (
@@ -25,10 +25,10 @@ export function DashboardHeader({ year }: { year: number }) {
               key={t.href}
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`-mb-px flex min-h-11 items-center border-b-2 px-2 text-sm font-medium whitespace-nowrap transition-colors lg:px-0.5 ${
+              className={`flex min-h-10 flex-auto items-center justify-center rounded-lg border px-1 text-xs min-[360px]:px-2 min-[360px]:text-[13px] font-medium whitespace-nowrap transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] sm:px-4 sm:text-sm ${
                 on
-                  ? "border-wheat-500 text-white lg:border-leaf-700 lg:text-leaf-900"
-                  : "border-transparent text-leaf-200 hover:text-white lg:text-stone-600 lg:hover:text-leaf-900"
+                  ? "border-white bg-white text-[#1f5e3b] lg:border-transparent lg:bg-leaf-700 lg:text-white"
+                  : "border-white/35 text-white hover:bg-white/10 lg:border-soil-300 lg:bg-surface lg:text-leaf-900 lg:hover:border-stone-400 lg:hover:bg-soil-50"
               }`}
             >
               {t.label}

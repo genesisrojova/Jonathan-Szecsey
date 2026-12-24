@@ -6,6 +6,7 @@ import { MONTHS } from "@/lib/constants";
 import { getYear, loadYear, salesTaxSummary } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import Link from "next/link";
+import { SearchBox } from "@/components/SearchBox";
 
 export const metadata = { title: "Sales tax" };
 
@@ -38,6 +39,7 @@ export default async function SalesTaxPage() {
         title={`Sales tax ${year}`}
         intro="Only needed if the CPA says to register for Georgia sales tax. Sales to restaurants with an ST-5 on file are resale, not taxable. Returns are usually due the 20th of the month after the period (CPA to confirm)."
       />
+      <SearchBox scope="salesTax" barClass="mb-6" />
       <div className="rounded-xl bg-soil-50 px-4 py-3 text-sm">
         Filing frequency: <strong>{freq}</strong>. Change it in <Link href="/settings" className="link">Settings</Link> once Georgia DOR assigns one.
       </div>
@@ -52,7 +54,7 @@ export default async function SalesTaxPage() {
             </thead>
             <tbody>
               {st.months.map((m, i) => (
-                <tr key={i}>
+                <tr key={i} id={`p-${String(i + 1).padStart(2, "0")}`}>
                   <td>{MONTHS[i]}</td>
                   <td className="num">{money(m.all)}</td>
                   <td className="num">{money(m.taxable)}</td>
@@ -81,7 +83,7 @@ export default async function SalesTaxPage() {
             </thead>
             <tbody>
               {st.quarters.map((q, i) => (
-                <tr key={i}>
+                <tr key={i} id={`p-Q${i + 1}`}>
                   <td>Q{i + 1}</td>
                   <td className="num">{money(q.all)}</td>
                   <td className="num">{money(q.taxable)}</td>
