@@ -5,6 +5,7 @@ import { MileageRates } from "@/components/MileageRates";
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money, todayISO } from "@/lib/format";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Mileage" };
 
@@ -65,6 +66,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
         <summary className="text-sm font-medium text-leaf-700">IRS mileage rates{latest ? ` (now $${latest.ratePerMile} a mile)` : ""}</summary>
         <div className="mt-4"><MileageRates rates={d.rates} /></div>
       </details>
+      <HistoryBox section="mileage" />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear, monthOf } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import { PERSONAL_PAID_WITH, withName } from "@/lib/constants";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Expenses" };
 
@@ -71,6 +72,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
           }))}
         />
       )}
+      <HistoryBox section="expenses" />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { checks, cpaPacket, getYear, loadYear } from "@/lib/reports";
 import { money } from "@/lib/format";
 import Link from "next/link";
 import { EmailFiles } from "@/components/EmailFiles";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "CPA packet" };
 
@@ -73,7 +74,7 @@ export default async function CpaPage() {
         {problems.length > 0 ? <p className="mt-2 text-[13px] text-wheat-700">Fix the items below before sending.</p> : null}
       </section>
 
-      <SettingsPanel title="Your CPA">
+      <SettingsPanel title="Your CPA" section="cpa">
         <SettingField name="cpaName" label="CPA name" value={d.settings.cpaName} />
         <SettingField name="cpaFirm" label="CPA firm" value={d.settings.cpaFirm} />
         <SettingField name="cpaPhone" label="CPA phone" value={d.settings.cpaPhone} />
@@ -141,6 +142,7 @@ export default async function CpaPage() {
           </div>
         )}
       </section>
+      <HistoryBox section="cpa" />
     </div>
   );
 }

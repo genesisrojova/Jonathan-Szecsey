@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import { AddButton, EditLink, Empty, PageHeader, ResponsiveTable } from "@/components/ui";
 import { ENTITIES } from "@/lib/entities";
 import { money } from "@/lib/format";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Price list" };
 
@@ -29,6 +30,7 @@ export default async function PricesPage() {
           }))}
         />
       )}
+      <HistoryBox section="prices" />
     </div>
   );
 }

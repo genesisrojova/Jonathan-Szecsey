@@ -2,6 +2,7 @@ import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable, Stat
 import { ENTITIES } from "@/lib/entities";
 import { getYear, loadYear } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Equipment" };
 
@@ -46,6 +47,7 @@ export default async function EquipmentPage() {
           }))}
         />
       )}
+      <HistoryBox section="equipment" />
     </div>
   );
 }

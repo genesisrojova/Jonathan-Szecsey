@@ -2,6 +2,7 @@ import { AddButton, EditLink, Empty, FileLink, PageHeader, ResponsiveTable } fro
 import { ENTITIES } from "@/lib/entities";
 import { customerSetup, customerTotals, getYear, loadYear, st5Missing } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Customers" };
 
@@ -70,6 +71,7 @@ export default async function CustomersPage() {
           })}
         />
       )}
+      <HistoryBox section="customers" />
     </div>
   );
 }

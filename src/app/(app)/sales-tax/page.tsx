@@ -6,6 +6,7 @@ import { MONTHS } from "@/lib/constants";
 import { getYear, loadYear, salesTaxSummary } from "@/lib/reports";
 import { fmtDate, money } from "@/lib/format";
 import Link from "next/link";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Sales tax" };
 
@@ -95,6 +96,7 @@ export default async function SalesTaxPage() {
           </table>
         </div>
       </section>
+      <HistoryBox section="salesTax" />
     </div>
   );
 }

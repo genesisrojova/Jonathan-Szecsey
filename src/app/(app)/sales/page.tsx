@@ -8,6 +8,7 @@ import { fmtDate, money } from "@/lib/format";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { SettingField } from "@/components/SettingField";
 import { reminderLink } from "@/lib/email";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Sales" };
 
@@ -112,12 +113,13 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
           })}
         />
       )}
-      <SettingsPanel title="Details on your invoices">
+      <SettingsPanel title="Details on your invoices" section="sales">
         <SettingField name="address" label="Business address" value={d.settings.address} />
         <SettingField name="phone" label="Phone" value={d.settings.phone} />
         <SettingField name="email" label="Business email" value={d.settings.email} />
         <SettingField name="paymentApps" label="Apps used to get paid" value={d.settings.paymentApps} hint="For example Zelle, Venmo, Square. Printed under Ways to pay." />
       </SettingsPanel>
+      <HistoryBox section="sales" />
     </div>
   );
 }

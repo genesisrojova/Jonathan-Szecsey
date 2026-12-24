@@ -4,6 +4,7 @@ import { setDeadlineStatus } from "@/app/actions";
 import { AddButton, EditLink, PageHeader, ResponsiveTable } from "@/components/ui";
 import { DEADLINE_STATUS } from "@/lib/constants";
 import { fmtDate, todayISO } from "@/lib/format";
+import { HistoryBox } from "@/components/HistoryBox";
 
 export const metadata = { title: "Deadlines" };
 
@@ -61,6 +62,7 @@ export default async function DeadlinesPage() {
           };
         })}
       />
+      <HistoryBox section="deadlines" />
     </div>
   );
 }
