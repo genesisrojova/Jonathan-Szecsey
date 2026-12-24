@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { SearchBox } from "@/components/SearchBox";
-import { FIRST_TIME, findTopic, GROUPS, HABITS } from "@/lib/playbook";
+import { FIRST_TIME, findTopic, GROUPS } from "@/lib/playbook";
 import harvest from "@/assets/playbook/harvest.jpg";
 import barn from "@/assets/playbook/barn.jpg";
 import greens from "@/assets/playbook/greens.jpg";
@@ -30,18 +30,6 @@ export default function PlaybookPage() {
       </header>
 
       <SearchBox scope="playbook" />
-
-      <section>
-        <h2>Three habits keep the books right</h2>
-        <dl className="mt-4 grid gap-px overflow-hidden rounded-2xl bg-white/20 sm:grid-cols-3">
-          {HABITS.map((h) => (
-            <div key={h.when} className="bg-leaf-700 p-5 text-white lg:p-7">
-              <dt className="font-display text-lg font-semibold tracking-[-0.02em]">{h.when}</dt>
-              <dd className="mt-1.5 text-sm leading-relaxed text-leaf-100">{h.what}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
 
       {GROUPS.map((g) => (
         <section key={g.title} className="grid gap-4 lg:grid-cols-[320px_1fr] lg:gap-10">

@@ -28,12 +28,6 @@ export type PlaybookTopic = {
   goodToKnow: string[];
 };
 
-export const HABITS = [
-  { when: "Every purchase", what: "Pay with the business card, add the expense and snap the receipt." },
-  { when: "Every Thursday", what: "Add a sale for each delivery, then add the miles you drove." },
-  { when: "By the 10th", what: "Check last month against your bank and card statements, then email the summary." },
-];
-
 export const FIRST_TIME = [
   { topic: "settings", text: "Fill in your business details" },
   { topic: "prices", text: "Add what you grow and your prices" },
