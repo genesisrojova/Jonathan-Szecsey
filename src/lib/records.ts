@@ -6,6 +6,8 @@ import { saveUpload, deleteStoredFile } from "./files";
 import { termsDays } from "./constants";
 import { SECTION_OF, describe, diff, logHistory, titleOf, type Who } from "./history";
 import { money } from "./format";
+import { changeStock, parseStock } from "./stock";
+import { findItem, sameUnit } from "./stock-units";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -170,6 +172,15 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     const i = errors.indexOf("Amount ($) is required.");
     if (i >= 0) errors.splice(i, 1);
   }
+  // Items: how many he has is saved as a stock count, but only when he changed it, so a sale made meanwhile isn't undone.
+  let recount: { qty: number | null } | null = null;
+  if (key === "prices" && form.has("stock")) {
+    const { qty, error } = parseStock(form.get("stock"), "How many you have now");
+    const { qty: shown } = parseStock(form.get("stock__was"), "");
+    if (error) errors.push(error);
+    // A number that stays next to a new unit is a count in that unit.
+    else if (qty !== shown || (qty != null && !sameUnit(existing?.unit as string | null, values.unit as string | null))) recount = { qty };
+  }
   if (errors.length) return { ok: false, error: errors.join(" ") };
 
   // Credits and refunds are saved as negative amounts, so every total takes them off.
@@ -233,6 +244,9 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     if (key === "sales") {
       await tx.delete(schema.saleItems).where(eq(schema.saleItems.saleId, saved));
       if (lines.length) {
+        // An item typed by hand still counts as the one on the list, so it comes off the stock.
+        const list = await tx.select({ id: schema.prices.id, item: schema.prices.item, unit: schema.prices.unit }).from(schema.prices);
+        for (const l of lines) l.priceId = list.find((p) => p.id === l.priceId)?.id ?? findItem(list, l.item, l.unit)?.id ?? null;
         await tx.insert(schema.saleItems).values(
           lines.map((l, i) => ({ saleId: saved, priceId: l.priceId, item: l.item, unit: l.unit, qty: l.qty, unitPrice: l.unitPrice, lineTotal: lineTotal(l), sortOrder: i })),
         );
@@ -240,6 +254,10 @@ export async function saveRecord(key: EntityKey, id: number | null, form: FormDa
     }
     const [row] = await tx.select().from(t).where(eq(t.id, saved));
     const details = diff(before, await describe(tx, key, row));
+    if (recount) {
+      const [stock] = await changeStock(tx, [{ priceId: saved, kind: "count", qty: recount.qty }]);
+      if (stock.from !== stock.to) details.push({ label: "Stock", from: stock.from, to: stock.to });
+    }
     if (creditsUsed.length) details.push({ label: "Earlier credits taken off this invoice", from: null, to: money(creditsUsed.reduce((a, c) => a + c.amount, 0)) });
     // Saving a form without changing anything is not a change.
     if (!id || details.length) {

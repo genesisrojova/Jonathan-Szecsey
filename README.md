@@ -10,13 +10,13 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 | Page | What it does |
 | --- | --- |
 | Dashboard | Money in, money out and profit by month, a rough tax set-aside, a "needs attention" list, and deadlines due in 30 days |
-| Sales | Every order or invoice, with item lines from the price list, auto invoice numbers, due dates from the customer's terms, overdue flags, a PDF invoice to email, credits/refunds, and "Mark paid today" |
+| Sales | Every order or invoice, with item lines from Prices & inventory, auto invoice numbers, due dates from the customer's terms, overdue flags, a PDF invoice to email, credits/refunds, and "Mark paid today" |
 | Expenses | Every farm purchase in IRS Schedule F categories, with a receipt photo or PDF |
 | Mileage | Business trips; the IRS rate is applied by date |
 | Equipment | Purchases over $2,500 (kept out of profit; the CPA decides the deduction) |
 | Labor | Workers (W-9 upload) and payments, with a 1099-NEC flag at the threshold ($2,000) |
 | Customers | Payment terms, invoice email, delivery day, a new-buyer checklist (vendor form, W-9 sent, insurance certificate, ST-5) |
-| Price list | Items, units, prices and seasons (shown as a helper on the sale form) |
+| Prices & inventory | Items, units, prices, seasons and how many are left. Sales take their items off the stock, and the bell says when an item is at or under its own low number |
 | Sales tax | Taxable vs resale sales by month and quarter, due dates, and filed/paid tracking |
 | Deadlines | 2027 tax and filing dates with status |
 | CPA packet | Schedule F summary, document checklist, **Excel packet download** and **receipts .zip download** |
@@ -25,6 +25,8 @@ It replaces the Excel workbook with something Jonathan can open in any browser, 
 Only signed-in people can see anything, including receipt files. The sign-in page has a "New here?" form, but a new login always needs a one-time invite code (7 days) made in Settings by someone already signed in, so a stranger who finds the page can't get in.
 
 The first time someone signs in they get a short setup (`/welcome`): password, two-step sign-in, business details, taxes and CPA, mileage rate, customers and prices. Each step can be skipped, and Settings opens it again.
+
+**Inventory** (`src/lib/stock.ts`). What is left is never stored. It is the last count, plus harvests added since, minus the item lines on sales delivered since, so changing or deleting a sale corrects it. Credits put nothing back, and a line in another unit than the item's is not taken off (the sale form and the list both say so).
 
 **"Other" choices.** A list field with `other` in `src/lib/entities.ts` opens a box to type a name. For payment methods and similar lists the name is saved in the field itself. For the type and the category it goes in `kind_name` / `category_name`, so totals and Schedule F lines keep using the fixed category.
 

@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { attentionItems, attentionIcon } from "./attention";
 import { fmtDate, historyTime, money, todayISO } from "./format";
 import { changesToSee, sentence } from "./history";
+import { itemsWithStock } from "./stock";
+import { withUnit } from "./stock-units";
 import { checks, getYear, loadYear, upcomingDeadlines } from "./reports";
 
 export type Notice = { key: string; href: string; icon: string; text: string; note?: string; tone: "red" | "amber" | "grey" };
@@ -30,11 +32,11 @@ function when(days: number) {
   return days < 0 ? `${-days} days late` : `Due in ${days} days`;
 }
 
-/** Everything Jonathan needs to know, for the bell: what other people changed, what is due, who owes him, and what to fix. Each one goes away once it is dealt with. */
+/** Everything Jonathan needs to know, for the bell: what other people changed, what is due, who owes him, what is running low, and what to fix. Each one goes away once it is dealt with. */
 export const getNotifications = cache(async (twoStep: boolean, owner: boolean): Promise<NoticeGroup[]> => {
   const today = todayISO();
   const year = await getYear();
-  const [d, deadlines, invoices, changes] = await Promise.all([
+  const [d, deadlines, invoices, changes, items] = await Promise.all([
     loadYear(year),
     upcomingDeadlines(30),
     // Any year, so an old invoice isn't forgotten when a new year is picked. Without a due date it counts as late after 30 days.
@@ -46,6 +48,7 @@ export const getNotifications = cache(async (twoStep: boolean, owner: boolean): 
         where t.date_paid is null and t.amount > 0 and coalesce(t.due_date, t.date + 30) <= ${today}::date + ${INVOICE_DAYS}::int
       ) x where owed > 0 order by due, id`),
     changesToSee({ owner }),
+    itemsWithStock(),
   ]);
 
   const due: Notice[] = deadlines.map((x) => ({
@@ -68,8 +71,20 @@ export const getNotifications = cache(async (twoStep: boolean, owner: boolean): 
 
   const others: Notice[] = changes.rows.map((h) => ({ key: `h${h.id}`, href: `/history?entry=${h.id}`, icon: "history", text: sentence(h), note: `${h.title} · ${historyTime(h.at)}`, tone: "amber" }));
 
+  const stock: Notice[] = items.filter((p) => p.stock.low || p.stock.unitChanged).map((p) => {
+    const left = p.stock.left ?? 0;
+    const at = p.lowAt ? `You asked to be told at ${withUnit(p.lowAt, p.unit)}` : "Add a harvest or count it again";
+    const [text, note] =
+      p.stock.unitChanged ? [`Count your ${p.item} again`, "Its unit was changed"]
+      : left < 0 ? [`You sold more ${p.item} than you counted`, `${withUnit(-left, p.unit)} too many · Count it again`]
+      : left === 0 ? [`${p.item}: none left`, at]
+      : [`${p.item}: only ${withUnit(left, p.unit)} left`, at];
+    return { key: `p${p.id}`, href: `/edit/prices/${p.id}`, icon: "prices", text, note, tone: left > 0 || p.stock.unitChanged ? "amber" : "red" };
+  });
+
   return [
     { title: "Changes by other people", items: others, total: changes.total, seenUpTo: changes.rows[0]?.id },
+    { title: "Running low", items: stock },
     { title: "Coming up", items: due },
     { title: "Money owed to you", items: owed },
     { title: `To finish for ${year}`, items: fix },

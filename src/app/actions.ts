@@ -17,6 +17,7 @@ import { describeSettings, diff, isSection, logHistory, markSeen, periodName, ty
 import { fmtDate, money, todayISO } from "@/lib/format";
 import { AFTER_LOGIN_COOKIE } from "@/lib/after-login";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
+import { parseStock, saveLowAlerts, saveStockChanges, type StockChange } from "@/lib/stock";
 import { getYear } from "@/lib/reports";
 import { describeSpot } from "@/lib/guide";
 import { GUIDE_OPEN, requireGuide } from "@/lib/guide-access";
@@ -337,6 +338,27 @@ export async function saveCustomerFromSale(id: number | null, form: FormData): P
   if (!result.ok) return { error: result.error };
   revalidatePath("/customers");
   return (await getRecord("customers", result.id)) as CustomerRecord;
+}
+
+/** The Update stock page: harvests added, a new count, or when to be told an item is low, for as many items as were filled in. */
+export async function saveStock(_: FormState, form: FormData): Promise<FormState> {
+  const me = await requireUser();
+  const mode = str(form, "mode");
+  const kind = mode === "added" ? "added" : "count";
+  const items = await db.select({ id: schema.prices.id, item: schema.prices.item }).from(schema.prices);
+  const changes: StockChange[] = [];
+  const errors: string[] = [];
+  for (const { id, item } of items) {
+    const { qty, error } = parseStock(form.get(`q-${id}`), item);
+    if (error) errors.push(error);
+    else if (qty != null && (kind === "count" || qty > 0)) changes.push({ priceId: id, kind, qty });
+  }
+  if (errors.length) return { error: errors.join(" ") };
+  if (!changes.length) return { error: "Type how many next to at least one item." };
+  if (mode === "low") await saveLowAlerts(changes.map((c) => ({ priceId: c.priceId, qty: c.qty! })), me);
+  else await saveStockChanges(changes, me);
+  revalidatePath("/", "layout");
+  redirect("/prices");
 }
 
 export async function deleteEntity(form: FormData) {
