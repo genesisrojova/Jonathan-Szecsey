@@ -71,6 +71,13 @@
       "when": 1798182856905,
       "tag": "0009_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798184281555,
+      "tag": "0010_guide_links",
+      "breakpoints": true
     }
   ]
 }

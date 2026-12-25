@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-import { AFTER_LOGIN_COOKIE } from "@/lib/after-login";
+import { AFTER_LOGIN_COOKIE, afterLoginPath } from "@/lib/after-login";
 
 const PUBLIC = ["/login", "/setup", "/forgot", "/reset", "/api/cron"];
 
@@ -20,7 +20,8 @@ export async function proxy(request: NextRequest) {
   url.pathname = "/login";
   url.search = "";
   const response = NextResponse.redirect(url);
-  if (pathname === "/guide") response.cookies.set(AFTER_LOGIN_COOKIE, "/guide", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
+  const back = afterLoginPath(pathname);
+  if (back) response.cookies.set(AFTER_LOGIN_COOKIE, back, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
   return response;
 }
 

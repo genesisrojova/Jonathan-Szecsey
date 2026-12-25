@@ -1,17 +1,37 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireUser } from "./auth";
 
-/** Set in app_flags once the playbook web page is ready for Jonathan. */
-export const GUIDE_OPEN = "guide_open_for_owner";
+/** How long Jonathan's link works after he first opens it. */
+export const GUIDE_LINK_DAYS = 3;
 
-/** Use at the top of everything under /guide. It needs a sign-in, and Jonathan's own login gets in only once the page is opened to him. */
+/** The link that works right now, if there is one. */
+export async function workingGuideLink() {
+  const { guideLinks } = schema;
+  const [link] = await db
+    .select({ id: guideLinks.id, token: guideLinks.token, expiresAt: guideLinks.expiresAt })
+    .from(guideLinks)
+    .where(and(isNull(guideLinks.endedAt), or(isNull(guideLinks.expiresAt), gt(guideLinks.expiresAt, new Date()))))
+    .orderBy(desc(guideLinks.id))
+    .limit(1);
+  return link ?? null;
+}
+
+/** Starts Jonathan's days the first time he opens the link. Later visits don't start them again. */
+export async function startGuideLink(id: number) {
+  const { guideLinks } = schema;
+  await db
+    .update(guideLinks)
+    .set({ expiresAt: new Date(Date.now() + GUIDE_LINK_DAYS * 86400000), updatedAt: new Date() })
+    .where(and(eq(guideLinks.id, id), isNull(guideLinks.expiresAt)));
+}
+
+/** Use at the top of everything under /guide. It needs a sign-in, and Jonathan's own login gets in only after opening his link, until its days are over. */
 export async function requireGuide() {
   const user = await requireUser();
-  const [flag] = await db.select({ value: schema.flags.value }).from(schema.flags).where(eq(schema.flags.key, GUIDE_OPEN));
-  const open = !!flag?.value;
-  if (user.owner && !open) notFound();
-  return { user, open };
+  const link = await workingGuideLink();
+  if (user.owner && !link?.expiresAt) redirect("/guide/closed");
+  return { user, link };
 }
