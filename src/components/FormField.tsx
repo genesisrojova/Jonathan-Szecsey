@@ -45,7 +45,7 @@ export function FormField({ field: f, value, otherName, prefix = "" }: { field: 
           {...common}
           type={f.type === "date" ? "date" : numeric ? "number" : "text"}
           inputMode={numeric ? "decimal" : undefined}
-          step={f.type === "money" ? "0.01" : f.type === "number" ? "0.1" : undefined}
+          step={f.type === "money" ? "0.01" : f.type === "number" ? (f.step ?? "0.1") : undefined}
           min={numeric ? 0 : undefined}
         />
       )}

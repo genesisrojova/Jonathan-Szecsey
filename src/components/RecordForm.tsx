@@ -101,6 +101,7 @@ export function RecordForm({
     <form ref={form} data-record-form className="space-y-6" onSubmit={submit}>
       <input type="hidden" name="__entity" value={entity} />
       {id ? <input type="hidden" name="__id" value={id} /> : null}
+      {entity === "prices" ? <input type="hidden" name="stock__was" value={record?.stock == null ? "" : String(record.stock)} /> : null}
       {back ? <input type="hidden" name="__back" value={back} /> : null}
 
       <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">

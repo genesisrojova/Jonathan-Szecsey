@@ -131,7 +131,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
             <ul className="divide-y divide-soil-100">
               {[
                 { icon: "customers", label: "Customers", count: counts?.customers ?? 0, href: `/new/customers?back=${back}`, add: "Add a customer" },
-                { icon: "prices", label: "Price list items", count: counts?.prices ?? 0, href: `/new/prices?back=${back}`, add: "Add an item" },
+                { icon: "prices", label: "Items you sell", count: counts?.prices ?? 0, href: `/new/prices?back=${back}`, add: "Add an item" },
               ].map((x) => (
                 <li key={x.label} className="flex flex-wrap items-center gap-3 py-3">
                   <Icon name={x.icon} className="h-6 w-6 text-leaf-700" />

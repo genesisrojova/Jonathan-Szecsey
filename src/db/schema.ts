@@ -178,11 +178,33 @@ export const prices = pgTable("prices", {
   item: text("item").notNull(),
   unit: text("unit"),
   price: money("price"),
+  /** Jonathan is told when this many or fewer are left. Empty = when none are left. */
+  lowAt: numeric("low_at", { precision: 10, scale: 2, mode: "number" }),
   season: text("season"),
   niche: text("niche"),
   notes: text("notes"),
   ...stamps,
 });
+
+/**
+ * What Jonathan types about his stock: a count of what he has, or a harvest added on top.
+ * What is left is worked out from these and the sales (lib/stock.ts), never stored.
+ */
+export const stockEntries = pgTable(
+  "stock_entries",
+  {
+    id: serial("id").primaryKey(),
+    priceId: integer("price_id").references(() => prices.id, { onDelete: "cascade" }).notNull(),
+    kind: text("kind").$type<"count" | "added">().notNull(),
+    /** Empty on a count = he stopped counting this item. */
+    qty: numeric("qty", { precision: 10, scale: 2, mode: "number" }),
+    /** The item's unit at the time. */
+    unit: text("unit"),
+    onDate: date("on_date").notNull(),
+    ...stamps,
+  },
+  (t) => [index("stock_entries_price").on(t.priceId, t.id)],
+);
 
 export const sales = pgTable("sales", {
   id: serial("id").primaryKey(),

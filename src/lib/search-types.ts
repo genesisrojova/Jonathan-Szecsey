@@ -7,7 +7,7 @@ export const SCOPES = {
   equipment: { placeholder: "Search equipment", label: "Search equipment" },
   labor: { placeholder: "Search workers and payments", label: "Search labor" },
   customers: { placeholder: "Search customers", label: "Search customers" },
-  prices: { placeholder: "Search price list", label: "Search price list" },
+  prices: { placeholder: "Search prices and inventory", label: "Search prices and inventory" },
   salesTax: { placeholder: "Search sales tax", label: "Search sales tax" },
   deadlines: { placeholder: "Search deadlines", label: "Search deadlines" },
   cpa: { placeholder: "Search CPA packet", label: "Search CPA packet" },

@@ -19,7 +19,7 @@ export const SECTIONS = {
   equipment: { label: "Equipment", href: "/equipment" },
   labor: { label: "Labor", href: "/labor" },
   customers: { label: "Customers", href: "/customers" },
-  prices: { label: "Price list", href: "/prices" },
+  prices: { label: "Prices & inventory", href: "/prices" },
   salesTax: { label: "Sales tax", href: "/sales-tax" },
   deadlines: { label: "Deadlines", href: "/deadlines" },
   cpa: { label: "CPA packet", href: "/cpa" },

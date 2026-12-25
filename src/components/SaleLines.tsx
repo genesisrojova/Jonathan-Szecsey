@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { SALE_KINDS } from "@/lib/constants";
+import { findItem, round2, sameUnit, withUnit } from "@/lib/stock-units";
 
-export type PriceOption = { id: number; item: string; unit: string | null; price: number | null };
+export type PriceOption = { id: number; item: string; unit: string | null; price: number | null;
+  /** How many are left without this sale. Null = not counted. */
+  left: number | null;
+  /** The day of the last count, and whether this saved sale was recorded before it. */
+  countedOn: string | null;
+  beforeCount: boolean;
+};
 export type LineDraft = { priceId: number | null; item: string; unit: string; qty: string; unitPrice: string };
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -35,6 +43,37 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
     }
   }, [sum, used.length]);
 
+  // The stock notes depend on the sale's date and type, which are fields elsewhere on the form.
+  const box = useRef<HTMLFieldSetElement>(null);
+  const [sale, setSale] = useState({ date: "", credit: false });
+  useEffect(() => {
+    const form = box.current?.form;
+    if (!form) return;
+    const read = () => {
+      const data = new FormData(form);
+      const date = String(data.get("date") ?? "");
+      const credit = data.get("kind") === SALE_KINDS[1];
+      setSale((s) => (s.date === date && s.credit === credit ? s : { date, credit }));
+    };
+    read();
+    form.addEventListener("change", read);
+    return () => form.removeEventListener("change", read);
+  }, []);
+
+  const itemOf = (l: LineDraft) => priceList.find((p) => p.id === l.priceId) ?? findItem(priceList, l.item, l.unit);
+
+  /** What this line does to the stock. Nothing is said when it does nothing. */
+  function stockNote(l: LineDraft): { text: string; warn: boolean } | null {
+    const p = itemOf(l);
+    if (!p || p.left == null || !p.countedOn || sale.credit) return null;
+    if (sale.date < p.countedOn || (sale.date === p.countedOn && p.beforeCount)) return null; // already gone when he counted
+    if (!sameUnit(l.unit, p.unit)) return { text: `You count this by the ${p.unit}, so this won't come off your stock.`, warn: true };
+    const taking = round2(lines.filter((x) => itemOf(x)?.id === p.id && sameUnit(x.unit, p.unit)).reduce((a, x) => a + num(x.qty), 0));
+    const has = p.left > 0 ? `${withUnit(p.left, p.unit)} left` : "none left";
+    if (taking > p.left) return { text: `You have ${has}. You can still save, but check the count.`, warn: true };
+    return { text: taking ? `${withUnit(p.left - taking, p.unit)} left after this sale` : has.replace(/^n/, "N"), warn: false };
+  }
+
   const update = (i: number, patch: Partial<LineDraft>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   function pick(i: number, value: string) {
@@ -45,11 +84,13 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
   }
 
   return (
-    <fieldset className="rounded-2xl bg-soil-50 p-4">
+    <fieldset ref={box} className="rounded-2xl bg-soil-50 p-4">
       <legend className="float-left mb-2 w-full font-display text-base font-semibold text-leaf-900">Items</legend>
       <input type="hidden" name="__lines" value={JSON.stringify(used)} />
       <div className="clear-both space-y-4">
-        {lines.map((l, i) => (
+        {lines.map((l, i) => {
+          const note = stockNote(l);
+          return (
           <div key={i} className="grid grid-cols-6 gap-2 border-b border-soil-200 pb-4 last:border-0 last:pb-0 sm:grid-cols-12 sm:items-end">
             <div className="col-span-6 sm:col-span-4">
               <label className="label" htmlFor={`li-item-${i}`}>Item</label>
@@ -65,6 +106,7 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
                     <option key={p.id} value={p.id}>
                       {p.item}
                       {p.price != null ? ` (${usd(p.price)}${p.unit ? ` / ${p.unit}` : ""})` : ""}
+                      {p.left != null ? `, ${Math.max(0, p.left)} left` : ""}
                     </option>
                   ))}
                 </select>
@@ -97,8 +139,10 @@ export function SaleLines({ priceList, initial }: { priceList: PriceOption[]; in
                 </button>
               ) : null}
             </div>
+            {note ? <p className={`col-span-full text-[13px] ${note.warn ? "text-clay-700" : "text-stone-600"}`} role="status">{note.text}</p> : null}
           </div>
-        ))}
+          );
+        })}
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
         <button type="button" className="btn-secondary btn-small" onClick={() => setLines((ls) => [...ls, blank()])}>

@@ -7,6 +7,7 @@ import { fmtDate, historyTime, money, todayISO } from "./format";
 import { PLAYBOOK } from "./playbook";
 import { cpaPacket, getMileageRates, getSettings, getYear, loadYear, saleStatus, salesTaxDue } from "./reports";
 import { FOLD_FROM, FOLD_TO, escapeRegex, matches, parseQuery, type Term } from "./search-text";
+import { stockLabel, stockLevels, type StockLevel } from "./stock";
 import type { Scope, SearchGroup, SearchItem } from "./search-types";
 
 /** The most entries sent for one group. The count and total still cover everything found. */
@@ -43,8 +44,8 @@ const s = (v: unknown) => (v == null ? "" : String(v));
 const join = (...v: unknown[]) => v.map(s).filter(Boolean).join(" · ");
 const inTotal = (n: number) => `${money(n)} in total`;
 
-/** `today` is an ISO date. */
-const sources = (today: string): Record<string, Source> => ({
+/** `today` is an ISO date. `stock` is what is left of each item. */
+const sources = (today: string, stock: Map<number, StockLevel>): Record<string, Source> => ({
   customers: {
     key: "customers", title: "Customers", icon: "customers", words: ["customer", "buyer"],
     from: sql`customers t left join files f on f.id = t.st5_file_id`,
@@ -142,14 +143,14 @@ const sources = (today: string): Record<string, Source> => ({
     }),
   },
   prices: {
-    key: "prices", title: "Price list", icon: "prices", words: ["price", "item", "list"],
+    key: "prices", title: "Prices & inventory", icon: "prices", words: ["price", "item", "list", "inventory", "stock"],
     from: sql`prices t`,
     text: sql`t.item, t.unit, t.price, t.season, t.notes, case when t.niche = 'Yes' then 'niche' end`,
     columns: sql`t.id, t.item, t.unit, t.price::float8, t.season, t.niche, t.notes`,
     order: sql`t.item`, name: sql`t.item`,
     item: (r) => ({
       href: `/edit/prices/${r.id}`, title: s(r.item), amount: r.price == null ? undefined : `${money(r.price as number)}${r.unit ? ` / ${r.unit}` : ""}`,
-      lines: [join(r.season, r.niche === "Yes" && "Niche"), s(r.notes)],
+      lines: [join(stock.get(r.id as number)?.counted && stockLabel(stock.get(r.id as number), r.unit as string | null).text, r.season, r.niche === "Yes" ? "Niche" : null), s(r.notes)],
     }),
   },
   deadlines: {
@@ -230,7 +231,7 @@ const PAGE_WORDS: Record<string, string> = {
   "/equipment": "tractor truck cooler tools",
   "/labor": "worker help 1099 W-9 W9 payroll",
   "/customers": "restaurant chef buyer ST-5 ST5",
-  "/prices": "item produce",
+  "/prices": "price list item produce stock left harvest count",
   "/sales-tax": "Georgia return filing",
   "/deadlines": "due date reminder",
   "/cpa": "tax packet Schedule F accountant year end",
@@ -388,7 +389,7 @@ export async function search(q: string, scope: Scope): Promise<SearchGroup[]> {
   if (!terms.length) return [];
   const has = (k: Scope) => scope === "all" || scope === k;
   const viewed = await getYear();
-  const tables = sources(todayISO());
+  const tables = sources(todayISO(), has("prices") ? await stockLevels() : new Map());
   const keys = scope === "all" ? Object.keys(tables) : (TABLES_IN[scope] ?? []);
   const found = await Promise.all([
     scope === "all" ? searchPages(terms) : null,

@@ -16,7 +16,7 @@ export const NAV: NavGroup[] = [
     title: "Buyers",
     items: [
       { href: "/customers", label: "Customers", icon: "customers", match: ["customers"] },
-      { href: "/prices", label: "Price list", icon: "prices", match: ["prices"] },
+      { href: "/prices", label: "Prices & inventory", icon: "prices", match: ["prices"] },
     ],
   },
   {

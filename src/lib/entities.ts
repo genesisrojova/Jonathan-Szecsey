@@ -36,7 +36,9 @@ export type Field = {
   other?: { option: string; column?: string; label: string; placeholder?: string };
   /** Folder name used for uploads. */
   folder?: string;
-  /** Not a database column: "kind" picks whether the amount is saved as a credit (negative). */
+  /** Smallest step of a number, when it isn't 0.1. */
+  step?: string;
+  /** Not a column of its own: "kind" picks whether the amount is saved as a credit (negative), "stock" is saved as a stock count. */
   virtual?: boolean;
 };
 
@@ -200,14 +202,16 @@ export const ENTITIES: Record<EntityKey, EntityDef> = {
   },
   prices: {
     key: "prices",
-    title: "Price list",
+    title: "Prices & inventory",
     singular: "item",
     listPath: "/prices",
-    intro: "Your items and prices, so sales stay consistent. Update each season.",
+    intro: "What you sell, what you charge, and how many you have left. Picking an item on a sale takes it off here.",
     fields: [
       { name: "item", label: "Item", type: "text", required: true, placeholder: "Squash blossoms" },
       { name: "unit", label: "Unit", type: "text", placeholder: "lb, bunch, each, case" },
       { name: "price", label: "Price per unit ($)", type: "money" },
+      { name: "stock", label: "How many you have now", type: "number", virtual: true, step: "0.01", placeholder: "20", hint: "In the unit above. Sales take it down from here. Leave empty if you don't want to count this item." },
+      { name: "lowAt", label: "Tell me when this many are left", type: "number", step: "0.01", placeholder: "5", hint: "It shows under your bell. Leave empty to be told only when none are left." },
       { name: "season", label: "Season", type: "text", placeholder: "Jun-Sep" },
       { name: "niche", label: "Niche item? (name your own price)", type: "select", options: YES_NO },
       { name: "notes", label: "Notes", type: "textarea" },
