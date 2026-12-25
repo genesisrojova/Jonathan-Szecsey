@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { isNull } from "drizzle-orm";
-import { setGuideOpen } from "@/app/actions";
+import { createGuideLink, endGuideLink } from "@/app/actions";
+import { CopyLink } from "@/components/CopyLink";
 import { GuideComments } from "@/components/GuideComments";
 import { db, schema } from "@/db";
 import { historyTime } from "@/lib/format";
 import { describeSpot, GUIDE, guideShot } from "@/lib/guide";
-import { requireGuide } from "@/lib/guide-access";
+import { GUIDE_LINK_DAYS, requireGuide } from "@/lib/guide-access";
 import { FIRST_TIME, type PlaybookStep } from "@/lib/playbook";
 import harvest from "@/assets/playbook/harvest.jpg";
 import barn from "@/assets/playbook/barn.jpg";
@@ -51,18 +52,31 @@ function Step({ step, n }: { step: PlaybookStep; n: number }) {
 
 /** The playbook web page: the whole Playbook on one page, where people can pin a comment to any spot. It holds sample data only. */
 export default async function GuidePage() {
-  const { user, open } = await requireGuide();
+  const { user, link } = await requireGuide();
   const topics = GUIDE.flatMap((g) => g.topics);
   const { guideComments } = schema;
   const comments = await db.select().from(guideComments).where(isNull(guideComments.doneAt)).orderBy(guideComments.id);
   return (
     <main className="relative bg-surface pb-28">
       {user.owner ? null : (
-        <form action={setGuideOpen} className={`flex flex-wrap items-center justify-between gap-3 py-3 ${WIDTH}`}>
-          <p className="text-sm text-stone-700">{open ? "Jonathan can open this page with his app login." : "Jonathan can’t open this page yet."} He doesn’t see this line.</p>
-          {open ? null : <input type="hidden" name="open" value="1" />}
-          <button className="btn-secondary btn-small">{open ? "Close it to Jonathan" : "Open it to Jonathan"}</button>
-        </form>
+        <div className={`flex flex-wrap items-center justify-between gap-3 py-3 ${WIDTH}`}>
+          <p className="text-sm text-stone-700">
+            {!link
+              ? "Jonathan can’t open this page right now."
+              : link.expiresAt
+                ? `Jonathan has opened his link. It works until ${historyTime(link.expiresAt)}.`
+                : `Jonathan’s link is ready. His ${GUIDE_LINK_DAYS} days start when he first opens it with his app login.`}{" "}
+            He doesn’t see this line.
+          </p>
+          {link ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <CopyLink path={`/guide/link/${link.token}`} />
+              <form action={endGuideLink}><button className="btn-secondary btn-small">End it now</button></form>
+            </div>
+          ) : (
+            <form action={createGuideLink}><button className="btn btn-small">Make a {GUIDE_LINK_DAYS}-day link</button></form>
+          )}
+        </div>
       )}
       <header data-spot="top" className="relative flex min-h-[60dvh] items-end bg-[#1e2a1f]">
         <Image src={harvest} alt="Baskets of fresh-picked vegetables" fill priority placeholder="blur" sizes="100vw" className="object-cover" />

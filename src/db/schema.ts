@@ -393,6 +393,18 @@ export const guideComments = pgTable(
   (t) => [index("guide_comments_created_at").on(t.createdAt)],
 );
 
+/** Jonathan's links to the playbook web page. A link works until it expires or is ended, and only the newest one can be working. */
+export const guideLinks = pgTable("guide_links", {
+  id: serial("id").primaryKey(),
+  /** The random part of the link. It opens nothing without Jonathan's own sign-in, so it is kept readable to copy again. */
+  token: text("token").notNull().unique(),
+  /** Set the first time Jonathan opens the link, which is when his days start. Empty = he hasn't yet. */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  endedAt: timestamp("ended_at", { withTimezone: true }),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  ...stamps,
+});
+
 export const flags = pgTable("app_flags", {
   key: text("key").primaryKey(),
   value: boolean("value").default(true),

@@ -15,12 +15,12 @@ import { ENTITIES, isEntityKey } from "@/lib/entities";
 import { saveRecord, patchRecord, deleteRecord, getRecord, type CustomerRecord } from "@/lib/records";
 import { describeSettings, diff, isSection, logHistory, markSeen, periodName, type Who } from "@/lib/history";
 import { fmtDate, money, todayISO } from "@/lib/format";
-import { AFTER_LOGIN_COOKIE } from "@/lib/after-login";
+import { AFTER_LOGIN_COOKIE, afterLoginPath } from "@/lib/after-login";
 import { THEME_COOKIE, type Theme } from "@/lib/theme";
 import { parseStock, saveLowAlerts, saveStockChanges, type StockChange } from "@/lib/stock";
 import { getYear } from "@/lib/reports";
 import { describeSpot } from "@/lib/guide";
-import { GUIDE_OPEN, requireGuide } from "@/lib/guide-access";
+import { requireGuide } from "@/lib/guide-access";
 import { CHECKLIST_STATUS, DEADLINE_STATUS, SALES_TAX_FREQUENCY } from "@/lib/constants";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -39,7 +39,7 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const ok = user ? await bcrypt.compare(password, user.passwordHash) : await bcrypt.compare(password, "$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinv");
   if (!user || !ok) return { error: "That email and password don't match." };
   const jar = await cookies();
-  const next = jar.get(AFTER_LOGIN_COOKIE)?.value === "/guide" ? "/guide" : "/";
+  const next = afterLoginPath(jar.get(AFTER_LOGIN_COOKIE)?.value) ?? "/";
   jar.delete(AFTER_LOGIN_COOKIE);
   redirect(await signIn(user.id, next));
 }
@@ -600,11 +600,26 @@ export async function deleteGuideComment(form: FormData) {
   revalidatePath("/guide", "layout");
 }
 
-/** Lets Jonathan's own login open /guide, or closes it to him again. He can't do this himself. */
-export async function setGuideOpen(form: FormData) {
+const endGuideLinks = (tx: Pick<typeof db, "update">) =>
+  tx.update(schema.guideLinks).set({ endedAt: new Date(), updatedAt: new Date() }).where(isNull(schema.guideLinks.endedAt));
+
+/** Makes Jonathan's link to /guide. His days start when he first opens it, and any earlier link stops. He can't make one himself. */
+export async function createGuideLink() {
   const { user } = await requireGuide();
   if (user.owner) return;
-  const value = !!form.get("open");
-  await db.insert(schema.flags).values({ key: GUIDE_OPEN, value }).onConflictDoUpdate({ target: schema.flags.key, set: { value } });
+  await db.transaction(async (tx) => {
+    await endGuideLinks(tx);
+    await tx.insert(schema.guideLinks).values({
+      token: randomBytes(24).toString("base64url"),
+      createdBy: user.id,
+    });
+  });
+  revalidatePath("/guide", "layout");
+}
+
+export async function endGuideLink() {
+  const { user } = await requireGuide();
+  if (user.owner) return;
+  await endGuideLinks(db);
   revalidatePath("/guide", "layout");
 }
